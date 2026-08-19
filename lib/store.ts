@@ -35,13 +35,28 @@ export class JsonFileStore implements SnapshotStore {
   private writeQueue: Promise<unknown> = Promise.resolve();
 
   private async readFile<T>(file: string): Promise<T[]> {
+    let raw: string;
     try {
-      const raw = await fs.readFile(file, "utf8");
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as T[]) : [];
-    } catch {
-      // Missing or corrupt file reads as empty, the next write recreates it.
-      return [];
+      raw = await fs.readFile(file, "utf8");
+    } catch (readError) {
+      // A file that does not exist yet is simply an empty history, the next write creates it.
+      if ((readError as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw readError;
+    }
+
+    // Tolerate a UTF-8 byte order mark, which some Windows editors and shells prepend.
+    const text = raw.replace(/^﻿/, "").trim();
+    if (text === "") return [];
+
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (!Array.isArray(parsed)) throw new Error("expected a JSON array");
+      return parsed as T[];
+    } catch (parseError) {
+      // Deliberately loud. Treating a corrupt file as empty would let the next append
+      // overwrite it and silently destroy the whole history.
+      const detail = parseError instanceof Error ? parseError.message : String(parseError);
+      throw new Error(`${file} is not valid JSON (${detail}). Fix or delete the file, its history is still on disk.`);
     }
   }
 
@@ -51,7 +66,10 @@ export class JsonFileStore implements SnapshotStore {
       await fs.mkdir(DATA_DIR, { recursive: true });
       const existing = await this.readFile<T>(file);
       existing.push(item);
-      await fs.writeFile(file, JSON.stringify(existing, null, 2), "utf8");
+      // Write then rename, so a crash mid write cannot leave a truncated history file.
+      const temp = `${file}.tmp`;
+      await fs.writeFile(temp, JSON.stringify(existing, null, 2), "utf8");
+      await fs.rename(temp, file);
     });
     // Keep the chain alive even if one write rejects.
     this.writeQueue = next.catch(() => undefined);

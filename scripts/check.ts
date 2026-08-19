@@ -34,6 +34,20 @@ assert.deepEqual(toRows({ title: "Solo" }), [{ title: "Solo", key: "Solo" }]);
 assert.deepEqual(toRows([{ price: "$9" }]), [{ price: "$9", key: "" }]); // No identity field, flagged downstream.
 assert.equal(toRows("not a row set"), null);
 
+// Structured money objects flatten to a readable string instead of raw JSON.
+assert.deepEqual(toRows([{ plan_name: "Pro", price: { value: 20, currency: "USD", symbol: "$" } }]), [
+  { plan_name: "Pro", price: "$20", key: "Pro" },
+]);
+assert.deepEqual(toRows([{ plan_name: "Pro", price: { value: 20, currency: "EUR" } }]), [
+  { plan_name: "Pro", price: "20 EUR", key: "Pro" },
+]);
+
+// Padding rows with no content at all are dropped, rows with content but no key are kept.
+assert.deepEqual(toRows([{ plan_name: "Free", features: [] }, { features: [] }, { features: [] }]), [
+  { plan_name: "Free", features: "[]", key: "Free" },
+]);
+assert.deepEqual(toRows([{ price: "$9", features: [] }]), [{ price: "$9", features: "[]", key: "" }]);
+
 // Real collector shape: one page record wrapping the rows under a domain named field.
 assert.deepEqual(
   toRows([
@@ -91,6 +105,83 @@ const third = snapshot("s4", [{ key: "Pro", price: "$25/mo", seats: "5" }], "202
 const recovered = diffSnapshots(second, third);
 assert.deepEqual(recovered.recoveredFields, ["seats"]);
 assert.deepEqual(recovered.removed.map((row) => row.key), ["Team"]);
+
+// Focused diff test: one snapshot pair covering all five cases at once.
+//   Pro       price changes  $20/mo -> $25/mo
+//   Starter   removed
+//   Team      added
+//   seats     field goes missing (present on Pro before, absent after)
+//   sla       field recovers (absent before, present after)
+const beforeAll = snapshot(
+  "d1",
+  [
+    { key: "Pro", price: "$20/mo", seats: "5" },
+    { key: "Starter", price: "$5/mo", seats: "1" },
+  ],
+  "2026-02-01T00:00:00.000Z",
+);
+const afterAll = snapshot(
+  "d2",
+  [
+    { key: "Pro", price: "$25/mo", sla: "99.9%" },
+    { key: "Team", price: "$99/mo", sla: "99.9%" },
+  ],
+  "2026-02-02T00:00:00.000Z",
+);
+const fullDiff = diffSnapshots(beforeAll, afterAll);
+
+assert.equal(fullDiff.isBaseline, false);
+// 1. changed price, with both the old and the new raw string preserved.
+assert.deepEqual(fullDiff.changed, [
+  { key: "Pro", changes: [{ field: "price", from: "$20/mo", to: "$25/mo", fromNumeric: 20, toNumeric: 25 }] },
+]);
+// 2. added row.
+assert.deepEqual(fullDiff.added.map((row) => row.key), ["Team"]);
+// 3. removed row.
+assert.deepEqual(fullDiff.removed.map((row) => row.key), ["Starter"]);
+// 4. field that went missing.
+assert.deepEqual(fullDiff.missingFields, ["seats"]);
+// 5. field that recovered.
+assert.deepEqual(fullDiff.recoveredFields, ["sla"]);
+
+// Boundary A: identical snapshots yield an empty change set and no field movement.
+const unchanged = diffSnapshots(beforeAll, snapshot("d3", beforeAll.rows, "2026-02-03T00:00:00.000Z"));
+assert.deepEqual(
+  [unchanged.added.length, unchanged.removed.length, unchanged.changed.length],
+  [0, 0, 0],
+);
+assert.deepEqual([unchanged.missingFields, unchanged.recoveredFields], [[], []]);
+
+// Boundary B: a null previous snapshot is a baseline, everything is new and nothing changed.
+const firstEver = diffSnapshots(null, afterAll);
+assert.equal(firstEver.isBaseline, true);
+assert.deepEqual(firstEver.added.map((row) => row.key).sort(), ["Pro", "Team"]);
+assert.deepEqual(
+  [firstEver.changed.length, firstEver.removed.length, firstEver.missingFields.length, firstEver.recoveredFields.length],
+  [0, 0, 0, 0],
+);
+
+// Price parsing: real change is flagged, formatting noise is not, raw strings survive both ways.
+const realChange = diffSnapshots(
+  snapshot("p1", [{ key: "Pro", price: "$20/mo" }], "2026-03-01T00:00:00.000Z"),
+  snapshot("p2", [{ key: "Pro", price: "$25/mo" }], "2026-03-02T00:00:00.000Z"),
+);
+assert.equal(realChange.changed.length, 1);
+assert.equal(realChange.changed[0].changes[0].from, "$20/mo");
+assert.equal(realChange.changed[0].changes[0].to, "$25/mo");
+
+const noise = diffSnapshots(
+  snapshot("p3", [{ key: "Pro", price: "$20/mo" }], "2026-03-03T00:00:00.000Z"),
+  snapshot("p4", [{ key: "Pro", price: "$20 / month" }], "2026-03-04T00:00:00.000Z"),
+);
+assert.equal(noise.changed.length, 0);
+
+// Non numeric values fall back to exact string comparison, so wording changes still surface.
+const wording = diffSnapshots(
+  snapshot("p5", [{ key: "Enterprise", price: "Custom" }], "2026-03-05T00:00:00.000Z"),
+  snapshot("p6", [{ key: "Enterprise", price: "Contact us" }], "2026-03-06T00:00:00.000Z"),
+);
+assert.equal(wording.changed.length, 1);
 
 // Cosmetic formatting is not a price change, but keyless rows are counted.
 const formatting = diffSnapshots(

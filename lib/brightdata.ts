@@ -191,15 +191,37 @@ export function extractJsonDocument(raw: string): unknown {
   return undefined;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Some collectors return money as a structured object rather than a string, for example
+ * { value: 20, currency: "USD", symbol: "$" }. Rendering that raw would put JSON in the
+ * price column, so it is flattened to a readable "$20" while staying a plain string.
+ */
+function formatMoney(value: Record<string, unknown>): string | null {
+  if (typeof value.value !== "number") return null;
+  const symbol = typeof value.symbol === "string" ? value.symbol : "";
+  const currency = typeof value.currency === "string" ? value.currency : "";
+  if (symbol !== "") return `${symbol}${value.value}`;
+  return currency !== "" ? `${value.value} ${currency}` : String(value.value);
+}
+
 function toFieldValue(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (isRecord(value)) {
+    const money = formatMoney(value);
+    if (money !== null) return money;
+  }
   return JSON.stringify(value);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+/** True when a row carries no information at all, which collectors sometimes emit as padding. */
+function isEmptyRow(row: ScrapeRow): boolean {
+  return Object.entries(row).every(([field, value]) => field === "key" || value === "" || value === "[]" || value === "{}");
 }
 
 /** Picks a stable identity for a row. Rows with no usable identity get an empty key and are flagged downstream. */
@@ -219,7 +241,10 @@ function toRow(value: unknown): ScrapeRow | null {
     fields[field] = toFieldValue(fieldValue);
   }
   const rawKey = typeof value.key === "string" ? value.key.trim() : "";
-  return { ...fields, key: rawKey !== "" ? rawKey : deriveKey(fields) };
+  const row: ScrapeRow = { ...fields, key: rawKey !== "" ? rawKey : deriveKey(fields) };
+  // Padding rows carry no signal, dropping them here keeps rowCount and the keyless row
+  // warning honest. A keyless row that does have content is still kept and flagged.
+  return isEmptyRow(row) ? null : row;
 }
 
 /**

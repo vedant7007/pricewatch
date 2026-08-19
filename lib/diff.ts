@@ -52,7 +52,19 @@ export function collectorFields(rows: ScrapeRow[]): string[] {
   return [...fields].sort();
 }
 
-/** Two values are equal if their numbers match, otherwise if their raw strings match. */
+/**
+ * Chosen comparison behaviour for price-like fields:
+ *
+ * The raw string is never modified, it is what gets stored and displayed. Comparison is
+ * numeric whenever both sides yield a number, so "$20/mo" versus "$20 / month" is treated
+ * as formatting noise and not reported as a change, while "$20/mo" versus "$25/mo" is a
+ * real change. When either side has no number ("Free", "Custom", "Contact us") we fall
+ * back to exact string comparison, so wording changes on non numeric plans still surface.
+ *
+ * The tradeoff is deliberate: a currency change such as "$20/mo" to "20 EUR/mo" would be
+ * missed because both parse to 20. Detecting that needs a currency aware parser, which is
+ * not worth it until a tracked page actually changes currency.
+ */
 function valuesEqual(from: string, to: string): boolean {
   if (from === to) return true;
   const fromNumber = parseNumeric(from);

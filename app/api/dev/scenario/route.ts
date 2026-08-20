@@ -2,6 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { getSource, sources } from "@/config/sources";
+import { DEMO_ENABLED } from "@/lib/demo-mode";
 import { collectorFields } from "@/lib/diff";
 import { store } from "@/lib/store";
 import type { RunRecord, ScrapeRow, Snapshot } from "@/lib/types";
@@ -89,8 +90,8 @@ function parseStep(value: unknown): ScenarioStep | null {
 }
 
 export async function POST(request: Request): Promise<NextResponse<ScenarioResponse>> {
-  // Guarded, the scenario never exists in a production deployment.
-  if (process.env.NODE_ENV === "production") {
+  // Guarded. Off in any production build unless that deployment explicitly opts in.
+  if (!DEMO_ENABLED) {
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
 

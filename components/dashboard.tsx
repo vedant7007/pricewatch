@@ -198,9 +198,10 @@ export function Dashboard() {
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Dev only. Next inlines NODE_ENV at build time, so this whole block is dropped
-              from a production bundle and the scenario route returns 404 there too. */}
-          {process.env.NODE_ENV !== "production" && visible.length > 0 ? (
+          {/* Written as a literal rather than through the shared constant so the bundler can
+              fold it and tree shake DemoControls out of a build that has not opted in. */}
+          {(process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_PRICEWATCH_DEMO === "1") &&
+          visible.length > 0 ? (
             <DemoControls
               disabled={running !== null}
               onRun={(step) => runScenario(visible[0].id, step)}

@@ -128,7 +128,13 @@ Snapshots and run records are written to `data/*.json`, which is gitignored. Del
 
 ### Demo mode
 
-In development the dashboard shows a bordered DEMO MODE strip with three buttons: Healthy, Degrade, Recover. They call `/api/dev/scenario`, which rewrites the selected source stored history into a fixed sequence so the health card walks through healthy, a named missing field, and recovery identically on every take. The strip is not rendered in a production build and the route returns 404 there.
+In development the dashboard shows a bordered DEMO MODE strip with three buttons: Healthy, Degrade, Recover. They call `/api/dev/scenario`, which rewrites the selected source stored history into a fixed sequence so the health card walks through healthy, a named missing field, and recovery identically on every take.
+
+Demo mode is off in any production build. To expose it on one deployed instance, for example a judge facing demo, set `NEXT_PUBLIC_PRICEWATCH_DEMO=1`. Both the flag and `NODE_ENV` are inlined at build time, so without the opt in the strip is removed from the client bundle rather than merely hidden, and the route returns 404.
+
+### Deploying
+
+Live collection shells out to the Bright Data CLI, which cannot run in a serverless function. A deployed build detects this and returns a clear message saying live collection runs locally, rather than presenting stored data as a live collect. Snapshots are written to the system temp directory on a serverless host, which is per instance and ephemeral; set `PRICEWATCH_DATA_DIR` to point the store somewhere durable if you mount one.
 
 ## Tech stack
 

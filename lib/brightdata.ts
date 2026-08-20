@@ -302,6 +302,10 @@ function looksLikeAuthFailure(output: string): boolean {
   );
 }
 
+const SERVERLESS_HINT =
+  "Live collection shells out to the Bright Data CLI, which is not available in this serverless deployment. " +
+  "Run PriceWatch locally to collect live, or use the demo controls to walk through the reliability story.";
+
 const AUTH_HINT =
   'Bright Data CLI is not authenticated. Run "npx -p @brightdata/cli bdata login" or set BRIGHTDATA_API_TOKEN in .env.local.';
 
@@ -316,6 +320,11 @@ export async function runCollector(
   url: string,
   options: RunCollectorOptions = {},
 ): Promise<Result<ScrapeRow[]>> {
+  // A serverless host has no Bright Data CLI and no way to install one at request time.
+  // Say so plainly rather than letting the spawn fail with an opaque ENOENT, and point at
+  // the demo controls, which do work there.
+  if (process.env.VERCEL) return err(SERVERLESS_HINT);
+
   if (collectorId.trim() === "") return err("No collectorId configured for this source, set it in .env.local.");
   if (url.trim() === "") return err("No url configured for this source, set it in .env.local.");
 

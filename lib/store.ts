@@ -1,6 +1,7 @@
 // JSON-file persistence for snapshots and run records, behind a repository interface.
 
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { sources } from "@/config/sources";
 import type { RunRecord, Snapshot, Source } from "@/lib/types";
@@ -22,7 +23,14 @@ export interface SnapshotStore {
   clearSource(sourceId: string): Promise<void>;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+/**
+ * Where snapshots live. On a serverless host the project directory is read only and only
+ * the system temp directory accepts writes, so the location is resolved rather than fixed.
+ * PRICEWATCH_DATA_DIR overrides both, which is also the hook for mounting a volume later.
+ */
+const DATA_DIR =
+  process.env.PRICEWATCH_DATA_DIR ??
+  (process.env.VERCEL ? path.join(os.tmpdir(), "pricewatch-data") : path.join(process.cwd(), "data"));
 const SNAPSHOTS_FILE = path.join(DATA_DIR, "snapshots.json");
 const RUNS_FILE = path.join(DATA_DIR, "runs.json");
 

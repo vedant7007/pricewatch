@@ -4,9 +4,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ActivityIcon, FlaskConicalIcon, Loader2Icon, RotateCwIcon } from "lucide-react";
+import { ActivityIcon, Loader2Icon, RotateCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { ChangesFeed } from "@/components/changes-feed";
+import { DemoControls, type DemoStep } from "@/components/demo-controls";
 import { HealthCard } from "@/components/health-card";
 import { Panel, PanelError, PanelSkeleton } from "@/components/panel";
 import { PriceChart } from "@/components/price-chart";
@@ -15,6 +16,7 @@ import { SourceSwitcher, type SwitcherOption } from "@/components/source-switche
 import { Button } from "@/components/ui/button";
 import type { CollectResponse } from "@/app/api/collect/route";
 import type { HistoryResponse, HistoryResponseData } from "@/app/api/history/route";
+import type { ScenarioResponse } from "@/app/api/dev/scenario/route";
 import type { SourceSummary, SourcesResponse } from "@/app/api/sources/route";
 
 /** Every remote panel is in exactly one of these three states, so no panel can render blank. */
@@ -127,20 +129,34 @@ export function Dashboard() {
     [loadSources],
   );
 
-  const seedDegradation = async (sourceId: string) => {
+  /** Stages the dev only demo sequence, then reloads every panel so the change is visible. */
+  const runScenario = async (sourceId: string, step: DemoStep) => {
     try {
-      await fetch("/api/dev/seed", {
+      const payload = await getJson<ScenarioResponse>("/api/dev/scenario", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sourceId }),
+        body: JSON.stringify({ sourceId, step }),
       });
-      toast.warning("Seeded a degraded snapshot", {
-        description: "A field was removed on purpose. Refresh this source to watch it recover.",
-      });
-      void loadSources();
-      void loadHistory(sourceId);
+
+      if (!payload.ok) {
+        toast.error("Demo step failed", { description: payload.error });
+        return;
+      }
+
+      const message =
+        payload.step === "degrade"
+          ? `Demo: extraction degraded, "${payload.missingField}" is missing`
+          : payload.step === "recover"
+            ? `Demo: "${payload.missingField}" recovered on the next collect`
+            : "Demo: collector reset to a healthy baseline";
+
+      if (payload.step === "degrade") toast.warning(message);
+      else toast.success(message);
+
+      await loadSources();
+      await loadHistory(sourceId);
     } catch {
-      toast.error("Seed failed", { description: GENERIC_ERROR });
+      toast.error("Demo step failed", { description: GENERIC_ERROR });
     }
   };
 
@@ -182,17 +198,13 @@ export function Dashboard() {
         )}
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Dev only. Next inlines NODE_ENV at build time, so this whole block is dropped
+              from a production bundle and the scenario route returns 404 there too. */}
           {process.env.NODE_ENV !== "production" && visible.length > 0 ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void seedDegradation(visible[0].id)}
-              aria-label="Seed a degraded snapshot for the demo"
-              className="text-ink-3"
-            >
-              <FlaskConicalIcon aria-hidden="true" />
-              Seed degradation
-            </Button>
+            <DemoControls
+              disabled={running !== null}
+              onRun={(step) => runScenario(visible[0].id, step)}
+            />
           ) : null}
 
           <Button onClick={() => void refresh("all")} disabled={running !== null} aria-label="Refresh all sources">

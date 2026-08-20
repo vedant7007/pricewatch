@@ -18,6 +18,8 @@ export interface SnapshotStore {
   saveRun(run: RunRecord): Promise<void>;
   getLatestRun(sourceId: string): Promise<RunRecord | null>;
   getRuns(sourceId: string): Promise<RunRecord[]>;
+  /** Removes every snapshot and run for one source. Used by the dev only demo scenario. */
+  clearSource(sourceId: string): Promise<void>;
 }
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -76,6 +78,19 @@ export class JsonFileStore implements SnapshotStore {
     return next;
   }
 
+  /** Queues a read-transform-write, sharing the same serialization as append. */
+  private rewrite<T>(file: string, transform: (rows: T[]) => T[]): Promise<void> {
+    const next = this.writeQueue.then(async () => {
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      const existing = await this.readFile<T>(file);
+      const temp = `${file}.tmp`;
+      await fs.writeFile(temp, JSON.stringify(transform(existing), null, 2), "utf8");
+      await fs.rename(temp, file);
+    });
+    this.writeQueue = next.catch(() => undefined);
+    return next;
+  }
+
   async getSources(): Promise<Source[]> {
     return sources;
   }
@@ -106,6 +121,11 @@ export class JsonFileStore implements SnapshotStore {
   async getLatestRun(sourceId: string): Promise<RunRecord | null> {
     const list = await this.getRuns(sourceId);
     return list.length > 0 ? list[list.length - 1] : null;
+  }
+
+  async clearSource(sourceId: string): Promise<void> {
+    await this.rewrite<Snapshot>(SNAPSHOTS_FILE, (rows) => rows.filter((row) => row.sourceId !== sourceId));
+    await this.rewrite<RunRecord>(RUNS_FILE, (rows) => rows.filter((row) => row.sourceId !== sourceId));
   }
 }
 

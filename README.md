@@ -74,7 +74,7 @@ PriceWatch compares the field set of each snapshot against the historical maximu
 | `app/api/collect` | POST, runs one source or all of them, saves a snapshot and a run record, returns the diff. Failures are recorded and skipped over, never thrown. |
 | `app/api/sources` | GET, everything the dashboard needs per source: latest run, latest rows, latest diff, health. |
 | `app/api/history` | GET, snapshots reshaped into chartable points, one series per plan. |
-| `app/api/dev/*` | Development only, returns 404 in production. Seed and demo scenario endpoints. |
+| `app/api/dev/scenario` | Stages the deterministic demo sequence. Off by default in a production build, and deliberately enabled on the deployed demo instance with `NEXT_PUBLIC_PRICEWATCH_DEMO=1` so judges can walk the reliability story. Returns 404 whenever that flag is unset. |
 | `app/page.tsx` and `components/` | Dashboard shell and the panels: collector health, pricing table, price history chart, changes feed. |
 
 Windows note: the CLI is spawned by running `npx-cli.js` with the current Node binary rather than the `npx.cmd` shim, because Node refuses to spawn `.cmd` files without a shell. Arguments are passed as an array so urls containing `&` or a query string cannot be mangled, and a timeout kills the whole process tree.

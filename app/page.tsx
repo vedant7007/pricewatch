@@ -24,13 +24,23 @@ function DashboardFallback() {
 export default function Home() {
   return (
     <div className="min-h-dvh">
-      <TopBar />
-      <main>
-        {/* Suspense boundary is required because the dashboard reads the view from the URL. */}
-        <Suspense fallback={<DashboardFallback />}>
-          <Dashboard />
-        </Suspense>
-      </main>
+      {/*
+        Suspense boundary is required because the dashboard reads the view from the URL.
+        The dashboard renders its own TopBar, because the status pill is derived from the
+        loaded collectors. The fallback renders the idle one so the header never shifts.
+      */}
+      <Suspense
+        fallback={
+          <>
+            <TopBar />
+            <main>
+              <DashboardFallback />
+            </main>
+          </>
+        }
+      >
+        <Dashboard />
+      </Suspense>
     </div>
   );
 }

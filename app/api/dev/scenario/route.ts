@@ -21,10 +21,12 @@ export type ScenarioResponse =
 const DEGRADED_FIELD = "billing_period";
 
 /**
- * Fixed rows, so every take of the demo looks identical. The shape mirrors what the real
- * Scraper Studio collectors return (plan name, price, billing period, feature list).
+ * Fixed rows per source, so every take of the demo looks identical and the Compare view has
+ * genuinely different plans to align. The shapes mirror what each real Scraper Studio
+ * collector returns, including the fact that the two collectors name their price field
+ * differently (monthly_price against price).
  */
-const BASE_ROWS: ScrapeRow[] = [
+const VERCEL_ROWS: ScrapeRow[] = [
   {
     key: "Hobby",
     plan_name: "Hobby",
@@ -48,10 +50,61 @@ const BASE_ROWS: ScrapeRow[] = [
   },
 ];
 
-/** The recovered run also carries a real price move, so the changes feed has something to show. */
-const RECOVERED_ROWS: ScrapeRow[] = BASE_ROWS.map((row) =>
-  row.key === "Pro" ? { ...row, monthly_price: "$24" } : { ...row },
-);
+const NETLIFY_ROWS: ScrapeRow[] = [
+  {
+    key: "Free",
+    plan_name: "Free",
+    price: "$0",
+    billing_period: "forever",
+    features: '["Deploy from Git or CLI","Unlimited deploy previews","Global edge network","Instant rollbacks"]',
+  },
+  {
+    key: "Starter",
+    plan_name: "Starter",
+    price: "$9",
+    billing_period: "/month",
+    features: '["All Free features","Custom domains with SSL","Password protected sites","Email support"]',
+  },
+  {
+    key: "Pro",
+    plan_name: "Pro",
+    price: "$19",
+    billing_period: "/month per member",
+    features: '["All Starter features","Background functions","Analytics","Slack and email support"]',
+  },
+  {
+    key: "Enterprise",
+    plan_name: "Enterprise",
+    price: "Custom",
+    billing_period: "/month",
+    features: '["All Pro features","SAML single sign on","Dedicated support","Custom SLA"]',
+  },
+];
+
+interface DemoPlans {
+  rows: ScrapeRow[];
+  /** The one price move applied on recover, so the changes feed always has an entry. */
+  priceMove: { key: string; field: string; to: string };
+}
+
+/**
+ * Both sets keep billing_period on every row, which is what the degrade and recover steps
+ * remove and restore, so the reliability story is identical whichever source is selected.
+ */
+const DEMO_PLANS: Record<string, DemoPlans> = {
+  "source-a": { rows: VERCEL_ROWS, priceMove: { key: "Pro", field: "monthly_price", to: "$24" } },
+  "source-b": { rows: NETLIFY_ROWS, priceMove: { key: "Starter", field: "price", to: "$12" } },
+};
+
+/** Any source beyond the two configured ones falls back to the first set. */
+function plansFor(sourceId: string): DemoPlans {
+  return DEMO_PLANS[sourceId] ?? DEMO_PLANS["source-a"];
+}
+
+function recoveredRows(plans: DemoPlans): ScrapeRow[] {
+  const { key, field, to } = plans.priceMove;
+  return plans.rows.map((row) => (row.key === key ? { ...row, [field]: to } : { ...row }));
+}
 
 function withoutField(rows: ScrapeRow[], field: string): ScrapeRow[] {
   return rows.map((row) => {
@@ -65,24 +118,27 @@ function withoutField(rows: ScrapeRow[], field: string): ScrapeRow[] {
  * Builds the snapshot sequence for a step. Each step rebuilds the whole history from
  * scratch, so the buttons can be pressed in any order and always land in the same state.
  */
-function planFor(step: ScenarioStep): Array<{ rows: ScrapeRow[]; status: RunRecord["status"]; error?: string }> {
+function planFor(
+  step: ScenarioStep,
+  plans: DemoPlans,
+): Array<{ rows: ScrapeRow[]; status: RunRecord["status"]; error?: string }> {
   const healthy = [
-    { rows: BASE_ROWS, status: "ok" as const },
-    { rows: BASE_ROWS, status: "ok" as const },
+    { rows: plans.rows, status: "ok" as const },
+    { rows: plans.rows, status: "ok" as const },
   ];
   if (step === "healthy") return healthy;
 
   const degraded = [
     ...healthy,
     {
-      rows: withoutField(BASE_ROWS, DEGRADED_FIELD),
+      rows: withoutField(plans.rows, DEGRADED_FIELD),
       status: "partial" as const,
       error: `Extraction degraded, the "${DEGRADED_FIELD}" field was not found on the page.`,
     },
   ];
   if (step === "degrade") return degraded;
 
-  return [...degraded, { rows: RECOVERED_ROWS, status: "ok" as const }];
+  return [...degraded, { rows: recoveredRows(plans), status: "ok" as const }];
 }
 
 function parseStep(value: unknown): ScenarioStep | null {
@@ -112,7 +168,7 @@ export async function POST(request: Request): Promise<NextResponse<ScenarioRespo
       return NextResponse.json({ ok: false, error: `Unknown sourceId: ${String(raw.sourceId)}` }, { status: 404 });
     }
 
-    const plan = planFor(step);
+    const plan = planFor(step, plansFor(source.id));
 
     // Timestamps are spaced two minutes apart ending now, so relative times read the same
     // on every take while staying fresh.

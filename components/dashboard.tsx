@@ -2,17 +2,19 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ActivityIcon, Loader2Icon, RotateCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { ChangesFeed } from "@/components/changes-feed";
+import { ComparisonTable } from "@/components/comparison-table";
 import { DemoControls, type DemoStep } from "@/components/demo-controls";
 import { HealthCard } from "@/components/health-card";
 import { Panel, PanelError, PanelSkeleton } from "@/components/panel";
 import { PriceChart } from "@/components/price-chart";
 import { PricingTable } from "@/components/pricing-table";
 import { SourceSwitcher, type SwitcherOption } from "@/components/source-switcher";
+import { TopBar, type OverallStatus } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import type { CollectResponse } from "@/app/api/collect/route";
 import type { HistoryResponse, HistoryResponseData } from "@/app/api/history/route";
@@ -24,6 +26,13 @@ type Remote<T> = { status: "loading" } | { status: "error"; error: string } | { 
 
 const COMPARE = "compare";
 const GENERIC_ERROR = "Could not reach the PriceWatch API. Is the dev server still running?";
+
+/**
+ * Only a deployed demo instance auto seeds. Written as a literal so the bundler folds it,
+ * and deliberately not keyed on NODE_ENV: a local dev store holds real collected history
+ * and must never be rebuilt from under the user.
+ */
+const AUTO_SEED_DEMO = process.env.NEXT_PUBLIC_PRICEWATCH_DEMO === "1";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
@@ -38,27 +47,53 @@ export function Dashboard() {
   const [sources, setSources] = useState<Remote<SourceSummary[]>>({ status: "loading" });
   const [histories, setHistories] = useState<Record<string, Remote<HistoryResponseData>>>({});
   const [running, setRunning] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
+  /**
+   * The full skeleton layout belongs to the first load only. Every later reload keeps the
+   * current data on screen and swaps it in place, so pressing Refresh does not collapse the
+   * grid and the source switcher back into placeholders.
+   */
   const loadSources = useCallback(async () => {
-    setSources({ status: "loading" });
+    let hadData = false;
+    setSources((current) => {
+      hadData = current.status === "ready";
+      return current.status === "ready" ? current : { status: "loading" };
+    });
+    if (hadData) setRefreshing(true);
+
     try {
       const payload = await getJson<SourcesResponse>("/api/sources");
-      setSources(payload.ok ? { status: "ready", data: payload.sources } : { status: "error", error: payload.error });
+      if (payload.ok) setSources({ status: "ready", data: payload.sources });
+      // A failed reload must not throw away data that is already on screen.
+      else setSources((current) => (current.status === "ready" ? current : { status: "error", error: payload.error }));
     } catch {
-      setSources({ status: "error", error: GENERIC_ERROR });
+      setSources((current) => (current.status === "ready" ? current : { status: "error", error: GENERIC_ERROR }));
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
   const loadHistory = useCallback(async (sourceId: string) => {
-    setHistories((current) => ({ ...current, [sourceId]: { status: "loading" } }));
+    // Same rule as the sources reload: only the first fetch for a series shows a skeleton,
+    // later fetches update the chart in place.
+    setHistories((current) =>
+      current[sourceId]?.status === "ready" ? current : { ...current, [sourceId]: { status: "loading" } },
+    );
     try {
       const payload = await getJson<HistoryResponse>(`/api/history?sourceId=${encodeURIComponent(sourceId)}`);
-      setHistories((current) => ({
-        ...current,
-        [sourceId]: payload.ok ? { status: "ready", data: payload.data } : { status: "error", error: payload.error },
-      }));
+      setHistories((current) => {
+        if (payload.ok) return { ...current, [sourceId]: { status: "ready", data: payload.data } };
+        return current[sourceId]?.status === "ready"
+          ? current
+          : { ...current, [sourceId]: { status: "error", error: payload.error } };
+      });
     } catch {
-      setHistories((current) => ({ ...current, [sourceId]: { status: "error", error: GENERIC_ERROR } }));
+      setHistories((current) =>
+        current[sourceId]?.status === "ready"
+          ? current
+          : { ...current, [sourceId]: { status: "error", error: GENERIC_ERROR } },
+      );
     }
   }, []);
 
@@ -130,7 +165,7 @@ export function Dashboard() {
   );
 
   /** Stages the dev only demo sequence, then reloads every panel so the change is visible. */
-  const runScenario = async (sourceId: string, step: DemoStep) => {
+  const runScenario = useCallback(async (sourceId: string, step: DemoStep, options?: { silent?: boolean }) => {
     try {
       const payload = await getJson<ScenarioResponse>("/api/dev/scenario", {
         method: "POST",
@@ -150,15 +185,41 @@ export function Dashboard() {
             ? `Demo: "${payload.missingField}" recovered on the next collect`
             : "Demo: collector reset to a healthy baseline";
 
+      // A silent run is part of a batch, the caller announces and reloads once at the end.
+      if (options?.silent) return;
+
       if (payload.step === "degrade") toast.warning(message);
       else toast.success(message);
 
       await loadSources();
       await loadHistory(sourceId);
     } catch {
-      toast.error("Demo step failed", { description: GENERIC_ERROR });
+      if (!options?.silent) toast.error("Demo step failed", { description: GENERIC_ERROR });
     }
-  };
+  }, [loadSources, loadHistory]);
+
+  /**
+   * A serverless deployment keeps its store in a per instance temp directory, so a cold
+   * start has no history and live collection cannot run there. Seed the healthy baseline
+   * once so the first thing a visitor sees is a populated dashboard rather than four empty
+   * panels and a Refresh button that cannot succeed.
+   */
+  const seededOnce = useRef(false);
+  useEffect(() => {
+    if (!AUTO_SEED_DEMO || seededOnce.current) return;
+    if (sources.status !== "ready" || sources.data.length === 0) return;
+
+    seededOnce.current = true;
+    const unseeded = sources.data.filter((source) => source.health.totalRuns === 0);
+    if (unseeded.length === 0) return;
+
+    void (async () => {
+      // Sequential, because the JSON store serializes writes anyway, then one reload for all.
+      for (const source of unseeded) await runScenario(source.id, "healthy", { silent: true });
+      await loadSources();
+      for (const source of unseeded) await loadHistory(source.id);
+    })();
+  }, [sources, runScenario, loadSources, loadHistory]);
 
   const visible: SourceSummary[] =
     sources.status === "ready"
@@ -168,6 +229,16 @@ export function Dashboard() {
       : [];
 
   const busy = (sourceId: string) => running === sourceId || running === "all";
+
+  /** Worst last status wins, so the header can never look healthier than the collectors are. */
+  const overallStatus: OverallStatus = useMemo(() => {
+    if (sources.status !== "ready") return "idle";
+    const statuses = sources.data.map((source) => source.health.lastStatus);
+    if (statuses.every((status) => status === null)) return "idle";
+    if (statuses.includes("failed")) return "failed";
+    if (statuses.includes("partial")) return "partial";
+    return statuses.includes("ok") ? "ok" : "idle";
+  }, [sources]);
 
   const renderChart = (source: SourceSummary, delayMs: number) => {
     const history = histories[source.id] ?? { status: "loading" as const };
@@ -189,13 +260,28 @@ export function Dashboard() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[92rem] flex-col gap-5 px-4 pb-16 pt-5 sm:px-6">
+    <>
+      <TopBar status={overallStatus} />
+      <main className="mx-auto flex w-full max-w-[92rem] flex-col gap-5 px-4 pb-16 pt-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {sources.status === "ready" && options.length > 0 ? (
-          <SourceSwitcher options={options} value={activeView} onChange={setView} />
-        ) : (
-          <div className="h-11 w-64 animate-pulse rounded-xl bg-surface-raised" />
-        )}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {sources.status === "ready" && options.length > 0 ? (
+            <SourceSwitcher options={options} value={activeView} onChange={setView} />
+          ) : (
+            <div className="h-11 w-64 animate-pulse rounded-xl bg-surface-raised" />
+          )}
+
+          {/* Subtle in place signal, so a reload never collapses the layout into skeletons. */}
+          {refreshing ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-raised px-2.5 py-1 text-label font-semibold uppercase text-ink-3"
+            >
+              <Loader2Icon aria-hidden="true" className="size-3 animate-spin" />
+              Updating
+            </span>
+          ) : null}
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Written as a literal rather than through the shared constant so the bundler can
@@ -255,16 +341,22 @@ export function Dashboard() {
               />
             ))}
           </div>
-          <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-            {visible.map((source, index) => (
-              <PricingTable
-                key={source.id}
-                rows={source.latestRows}
-                sourceName={source.name}
-                delayMs={index * 60 + 120}
-              />
-            ))}
-          </div>
+          {/* One aligned table replaces the two independent stacks, so the comparison is
+              actually made rather than left to the reader. */}
+          {visible.length >= 2 ? (
+            <ComparisonTable a={visible[0]} b={visible[1]} delayMs={120} />
+          ) : (
+            <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+              {visible.map((source, index) => (
+                <PricingTable
+                  key={source.id}
+                  rows={source.latestRows}
+                  sourceName={source.name}
+                  delayMs={index * 60 + 120}
+                />
+              ))}
+            </div>
+          )}
           <div className="grid min-w-0 gap-5 lg:grid-cols-2">
             {visible.map((source, index) => (
               <div key={source.id} className="min-w-0">{renderChart(source, index * 60 + 180)}</div>
@@ -301,10 +393,11 @@ export function Dashboard() {
         </div>
       )}
 
-      <p className="flex items-center gap-2 pt-2 text-body text-ink-3">
-        <ActivityIcon aria-hidden="true" className="size-3.5" />
-        Data collected through Bright Data Scraper Studio collectors, invoked by the Bright Data CLI.
-      </p>
-    </div>
+        <p className="flex items-center gap-2 pt-2 text-body text-ink-3">
+          <ActivityIcon aria-hidden="true" className="size-3.5" />
+          Data collected through Bright Data Scraper Studio collectors, invoked by the Bright Data CLI.
+        </p>
+      </main>
+    </>
   );
 }

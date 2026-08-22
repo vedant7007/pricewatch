@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { extractJsonDocument, toRows } from "@/lib/brightdata";
+import { comparePlans } from "@/lib/compare";
 import { collectorFields, diffSnapshots, parseNumeric } from "@/lib/diff";
 import type { ScrapeRow, Snapshot } from "@/lib/types";
 
@@ -190,5 +191,47 @@ const formatting = diffSnapshots(
 );
 assert.equal(formatting.changed.length, 0);
 assert.equal(formatting.skippedRowCount, 1);
+
+// comparePlans: pairing by price rank, not by input order.
+const vercelPlans: ScrapeRow[] = [
+  { key: "Pro", plan_name: "Pro", monthly_price: "$20" },
+  { key: "Hobby", plan_name: "Hobby", monthly_price: "$0" },
+  { key: "Enterprise", plan_name: "Enterprise", monthly_price: "Custom" },
+];
+const netlifyPlans: ScrapeRow[] = [
+  { key: "Personal", plan_name: "Personal", price: "$9" },
+  { key: "Free", plan_name: "Free", price: "$0" },
+  { key: "Business", plan_name: "Business", price: "$19" },
+];
+
+const paired = comparePlans(vercelPlans, netlifyPlans);
+assert.equal(paired.length, 3);
+// Equal length lists pair by ascending price regardless of the order they arrived in.
+assert.deepEqual(
+  paired.map((tier) => [tier.label, tier.a?.name, tier.b?.name]),
+  [
+    ["Entry", "Hobby", "Free"],
+    ["Tier 2", "Pro", "Personal"],
+    ["Tier 3", "Enterprise", "Business"],
+  ],
+);
+// A free plan lands in the entry tier on both sides, and equal prices report as equal.
+assert.equal(paired[0].a?.numericPrice, 0);
+assert.equal(paired[0].b?.numericPrice, 0);
+assert.equal(paired[0].cheaper, "equal");
+// Netlify is cheaper at tier 2, and an unpriced "Custom" plan cannot be compared.
+assert.equal(paired[1].cheaper, "b");
+assert.equal(paired[2].cheaper, null);
+// Raw price strings survive untouched for display.
+assert.equal(paired[1].a?.price, "$20");
+
+// Unequal lengths leave the extra tiers unpaired rather than forcing a match.
+const lopsided = comparePlans(vercelPlans, [{ key: "Solo", plan_name: "Solo", price: "$5" }]);
+assert.equal(lopsided.length, 3);
+assert.equal(lopsided[0].b?.name, "Solo");
+assert.equal(lopsided[1].b, null);
+assert.equal(lopsided[2].b, null);
+assert.equal(lopsided[1].cheaper, null);
+assert.deepEqual(comparePlans([], []), []);
 
 console.log("check.ts: all assertions passed");

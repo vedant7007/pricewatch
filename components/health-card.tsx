@@ -19,7 +19,14 @@ import { absoluteTime, relativeTime } from "@/lib/format";
 import type { SourceSummary } from "@/app/api/sources/route";
 import { cn } from "@/lib/utils";
 
-/** Eases a number towards its target so coverage changes read as movement, not a jump. */
+/**
+ * Eases a number towards its target so coverage changes read as movement, not a jump.
+ *
+ * Known quirk: requestAnimationFrame does not advance in a hidden tab, so a page that loads
+ * in the background shows the starting number until the tab becomes visible. The progress bar
+ * width and aria-valuenow are driven from the real value and are correct throughout, and the
+ * displayed number catches up on the next visibility change.
+ */
 function useAnimatedNumber(target: number): number {
   const [value, setValue] = useState(target);
   const frame = useRef<number | undefined>(undefined);

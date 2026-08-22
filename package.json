@@ -1,6 +1,13 @@
 {
   "name": "pricewatch",
   "version": "0.1.0",
+  "description": "Pricing and competitive intelligence that treats scraper reliability as a first class signal, powered by Bright Data Scraper Studio.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vedant7007/pricewatch.git"
+  },
+  "homepage": "https://pricewatch-nu-one.vercel.app",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -1,0 +1,164 @@
+{
+  "snapshots": [
+    {
+      "id": "demo-fixture-source-a-0",
+      "sourceId": "source-a",
+      "capturedAt": "2025-12-31T23:58:00.000Z",
+      "rows": [
+        {
+          "key": "Hobby",
+          "plan_name": "Hobby",
+          "monthly_price": "$0",
+          "billing_period": "/mo.",
+          "features": "[\"Deploy from Git in seconds\",\"Automatic CI/CD\",\"Global CDN\",\"DDoS mitigation\"]"
+        },
+        {
+          "key": "Pro",
+          "plan_name": "Pro",
+          "monthly_price": "$20",
+          "billing_period": "/mo.",
+          "features": "[\"All Hobby features\",\"Included usage credit\",\"Team collaboration\",\"Faster builds\"]"
+        },
+        {
+          "key": "Enterprise",
+          "plan_name": "Enterprise",
+          "monthly_price": "Custom",
+          "billing_period": "/mo.",
+          "features": "[\"All Pro features\",\"SCIM and directory sync\",\"99.99% SLA\",\"Advanced support\"]"
+        }
+      ]
+    },
+    {
+      "id": "demo-fixture-source-a-1",
+      "sourceId": "source-a",
+      "capturedAt": "2026-01-01T00:00:00.000Z",
+      "rows": [
+        {
+          "key": "Hobby",
+          "plan_name": "Hobby",
+          "monthly_price": "$0",
+          "billing_period": "/mo.",
+          "features": "[\"Deploy from Git in seconds\",\"Automatic CI/CD\",\"Global CDN\",\"DDoS mitigation\"]"
+        },
+        {
+          "key": "Pro",
+          "plan_name": "Pro",
+          "monthly_price": "$20",
+          "billing_period": "/mo.",
+          "features": "[\"All Hobby features\",\"Included usage credit\",\"Team collaboration\",\"Faster builds\"]"
+        },
+        {
+          "key": "Enterprise",
+          "plan_name": "Enterprise",
+          "monthly_price": "Custom",
+          "billing_period": "/mo.",
+          "features": "[\"All Pro features\",\"SCIM and directory sync\",\"99.99% SLA\",\"Advanced support\"]"
+        }
+      ]
+    },
+    {
+      "id": "demo-fixture-source-b-0",
+      "sourceId": "source-b",
+      "capturedAt": "2025-12-31T23:58:01.000Z",
+      "rows": [
+        {
+          "key": "Free",
+          "plan_name": "Free",
+          "price": "$0",
+          "billing_period": "forever",
+          "features": "[\"Deploy from Git or CLI\",\"Unlimited deploy previews\",\"Global edge network\",\"Instant rollbacks\"]"
+        },
+        {
+          "key": "Starter",
+          "plan_name": "Starter",
+          "price": "$9",
+          "billing_period": "/month",
+          "features": "[\"All Free features\",\"Custom domains with SSL\",\"Password protected sites\",\"Email support\"]"
+        },
+        {
+          "key": "Pro",
+          "plan_name": "Pro",
+          "price": "$19",
+          "billing_period": "/month per member",
+          "features": "[\"All Starter features\",\"Background functions\",\"Analytics\",\"Slack and email support\"]"
+        },
+        {
+          "key": "Enterprise",
+          "plan_name": "Enterprise",
+          "price": "Custom",
+          "billing_period": "/month",
+          "features": "[\"All Pro features\",\"SAML single sign on\",\"Dedicated support\",\"Custom SLA\"]"
+        }
+      ]
+    },
+    {
+      "id": "demo-fixture-source-b-1",
+      "sourceId": "source-b",
+      "capturedAt": "2026-01-01T00:00:01.000Z",
+      "rows": [
+        {
+          "key": "Free",
+          "plan_name": "Free",
+          "price": "$0",
+          "billing_period": "forever",
+          "features": "[\"Deploy from Git or CLI\",\"Unlimited deploy previews\",\"Global edge network\",\"Instant rollbacks\"]"
+        },
+        {
+          "key": "Starter",
+          "plan_name": "Starter",
+          "price": "$9",
+          "billing_period": "/month",
+          "features": "[\"All Free features\",\"Custom domains with SSL\",\"Password protected sites\",\"Email support\"]"
+        },
+        {
+          "key": "Pro",
+          "plan_name": "Pro",
+          "price": "$19",
+          "billing_period": "/month per member",
+          "features": "[\"All Starter features\",\"Background functions\",\"Analytics\",\"Slack and email support\"]"
+        },
+        {
+          "key": "Enterprise",
+          "plan_name": "Enterprise",
+          "price": "Custom",
+          "billing_period": "/month",
+          "features": "[\"All Pro features\",\"SAML single sign on\",\"Dedicated support\",\"Custom SLA\"]"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "demo-fixture-run-source-a-0",
+      "sourceId": "source-a",
+      "status": "ok",
+      "fieldCount": 4,
+      "rowCount": 3,
+      "capturedAt": "2025-12-31T23:58:00.000Z"
+    },
+    {
+      "id": "demo-fixture-run-source-a-1",
+      "sourceId": "source-a",
+      "status": "ok",
+      "fieldCount": 4,
+      "rowCount": 3,
+      "capturedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "demo-fixture-run-source-b-0",
+      "sourceId": "source-b",
+      "status": "ok",
+      "fieldCount": 4,
+      "rowCount": 4,
+      "capturedAt": "2025-12-31T23:58:01.000Z"
+    },
+    {
+      "id": "demo-fixture-run-source-b-1",
+      "sourceId": "source-b",
+      "status": "ok",
+      "fieldCount": 4,
+      "rowCount": 4,
+      "capturedAt": "2026-01-01T00:00:01.000Z"
+    }
+  ]
+}

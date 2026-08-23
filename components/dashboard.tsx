@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ActivityIcon, Loader2Icon, RotateCwIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -26,13 +26,6 @@ type Remote<T> = { status: "loading" } | { status: "error"; error: string } | { 
 
 const COMPARE = "compare";
 const GENERIC_ERROR = "Could not reach the PriceWatch API. Is the dev server still running?";
-
-/**
- * Only a deployed demo instance auto seeds. Written as a literal so the bundler folds it,
- * and deliberately not keyed on NODE_ENV: a local dev store holds real collected history
- * and must never be rebuilt from under the user.
- */
-const AUTO_SEED_DEMO = process.env.NEXT_PUBLIC_PRICEWATCH_DEMO === "1";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
@@ -197,29 +190,6 @@ export function Dashboard() {
       if (!options?.silent) toast.error("Demo step failed", { description: GENERIC_ERROR });
     }
   }, [loadSources, loadHistory]);
-
-  /**
-   * A serverless deployment keeps its store in a per instance temp directory, so a cold
-   * start has no history and live collection cannot run there. Seed the healthy baseline
-   * once so the first thing a visitor sees is a populated dashboard rather than four empty
-   * panels and a Refresh button that cannot succeed.
-   */
-  const seededOnce = useRef(false);
-  useEffect(() => {
-    if (!AUTO_SEED_DEMO || seededOnce.current) return;
-    if (sources.status !== "ready" || sources.data.length === 0) return;
-
-    seededOnce.current = true;
-    const unseeded = sources.data.filter((source) => source.health.totalRuns === 0);
-    if (unseeded.length === 0) return;
-
-    void (async () => {
-      // Sequential, because the JSON store serializes writes anyway, then one reload for all.
-      for (const source of unseeded) await runScenario(source.id, "healthy", { silent: true });
-      await loadSources();
-      for (const source of unseeded) await loadHistory(source.id);
-    })();
-  }, [sources, runScenario, loadSources, loadHistory]);
 
   const visible: SourceSummary[] =
     sources.status === "ready"

@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { sources } from "@/config/sources";
+import { demoFixtureRuns, demoFixtureSnapshots } from "@/lib/demo-fixture";
 import type { RunRecord, Snapshot, Source } from "@/lib/types";
 
 /**
@@ -109,7 +110,10 @@ export class JsonFileStore implements SnapshotStore {
 
   async getSnapshots(sourceId: string): Promise<Snapshot[]> {
     const all = await this.readFile<Snapshot>(SNAPSHOTS_FILE);
-    return byCapturedAt(all.filter((s) => s.sourceId === sourceId));
+    const own = byCapturedAt(all.filter((s) => s.sourceId === sourceId));
+    // Real data always wins. The fixture only answers when this source has nothing stored,
+    // which on a serverless host is every cold instance. It is read only, nothing is written.
+    return own.length > 0 ? own : demoFixtureSnapshots(sourceId);
   }
 
   async getLatestSnapshot(sourceId: string): Promise<Snapshot | null> {
@@ -123,7 +127,8 @@ export class JsonFileStore implements SnapshotStore {
 
   async getRuns(sourceId: string): Promise<RunRecord[]> {
     const all = await this.readFile<RunRecord>(RUNS_FILE);
-    return byCapturedAt(all.filter((r) => r.sourceId === sourceId));
+    const own = byCapturedAt(all.filter((r) => r.sourceId === sourceId));
+    return own.length > 0 ? own : demoFixtureRuns(sourceId);
   }
 
   async getLatestRun(sourceId: string): Promise<RunRecord | null> {

@@ -9,8 +9,20 @@ import type { ScrapeRow, Snapshot } from "@/lib/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** Series name used when a domain has no numeric field and we trend row volume instead. */
+const VOLUME_SERIES = "Rows tracked";
+
 /** Field names that most likely hold a price, in preference order. */
 const PRICE_FIELD_HINTS = ["price", "cost", "amount", "rate", "fee"];
+
+/**
+ * Fields that must never be charted even though a number can be scraped out of them. A url
+ * ending in "demo-ai-1" parses to -1, which is how this guard earned its place.
+ */
+const NEVER_NUMERIC = /url|link|href|slug|guid|id|key|date|time|published|posted|age|ago|duration/i;
+
+/** A real measure is short. Urls and prose are not, which keeps stray digits out of the chart. */
+const MAX_NUMERIC_VALUE_LENGTH = 24;
 
 /**
  * One point on the chart. Every tracked row key maps to its numeric price at that moment,
@@ -43,9 +55,16 @@ function pickPriceField(snapshots: Snapshot[]): string | null {
   const rows = snapshots.flatMap((snapshot) => snapshot.rows);
   if (rows.length === 0) return null;
 
-  const fields = collectorFields(rows);
+  const fields = collectorFields(rows).filter((field) => !NEVER_NUMERIC.test(field));
   const numericCount = (field: string): number =>
-    rows.filter((row) => typeof row[field] === "string" && parseNumeric(row[field]) !== null).length;
+    rows.filter((row) => {
+      const value = row[field];
+      return (
+        typeof value === "string" &&
+        value.length <= MAX_NUMERIC_VALUE_LENGTH &&
+        parseNumeric(value) !== null
+      );
+    }).length;
 
   for (const hint of PRICE_FIELD_HINTS) {
     const hinted = fields.filter((field) => field.toLowerCase().includes(hint) && numericCount(field) > 0);
@@ -84,8 +103,22 @@ export async function GET(request: Request): Promise<NextResponse<HistoryRespons
     const priceField = pickPriceField(snapshots);
 
     // No snapshots yet, or nothing numeric to chart, is an empty series and not an error.
-    if (snapshots.length === 0 || priceField === null) {
+    if (snapshots.length === 0) {
       return NextResponse.json({ ok: true, data: { sourceId, priceField, keys: [], points: [] } });
+    }
+
+    /**
+     * Some domains have no numeric field to trend at all, news headlines being the obvious
+     * one. Rather than render an empty chart forever, fall back to the one number that is
+     * always meaningful: how many rows each run tracked. A collapse in that count is itself
+     * a reliability signal.
+     */
+    if (priceField === null) {
+      const points: HistoryPoint[] = snapshots.map((snapshot) => ({
+        capturedAt: snapshot.capturedAt,
+        values: { [VOLUME_SERIES]: snapshot.rows.length },
+      }));
+      return NextResponse.json({ ok: true, data: { sourceId, priceField, keys: [VOLUME_SERIES], points } });
     }
 
     // Rows are matched across snapshots by their stable key, so a plan that disappears for

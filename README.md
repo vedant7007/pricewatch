@@ -1,8 +1,10 @@
-# PriceWatch
+# NewsPulse
 
-Pricing and competitive intelligence that treats scraper reliability as a first class signal.
+A live news headline tracker that treats scraper reliability as a first class signal.
 
-PriceWatch tracks public pricing pages across multiple providers over time, detects what changed between runs, and shows how healthy the underlying extraction is while it does so. It is built for product, pricing and competitive intelligence teams who need to know not only that a competitor raised a price, but also whether the number they are looking at can be trusted. Most scraping dashboards go quiet when extraction silently degrades. PriceWatch makes that degradation visible: if a field stops being extracted the dashboard says so, and when it comes back it says that too.
+NewsPulse tracks Google News headlines on a topic over time, detects which stories appeared, dropped off or were reworded between runs, and shows how healthy the underlying extraction is while it does so. Most scraping dashboards go quiet when extraction silently degrades. NewsPulse makes that degradation visible: if a field stops being extracted the dashboard says so, and when it comes back it says that too.
+
+It shares its engine with PriceWatch, the pricing tracker this project grew out of. The diff, the Collector Health model, the coverage-against-history measure, the store and the Windows safe spawn path are unchanged, only the domain shape and the labels differ.
 
 ## How Scraper Studio is used
 
@@ -20,12 +22,14 @@ The CLI returns structured JSON on stdout. PriceWatch parses it, normalizes it i
 
 PriceWatch is the layer that proves this is working. It records what each run actually produced, compares it against every previous run, and reports when a field stops appearing and when it returns.
 
-Two collectors are live in this project:
+One collector serves every topic, because it is defined by what the feed fields mean rather than by which query produced the feed:
 
-| Source | Page tracked |
+| Topic | Feed tracked |
 | --- | --- |
-| Vercel | https://vercel.com/pricing |
-| Netlify | https://www.netlify.com/pricing/ |
+| Artificial Intelligence | https://news.google.com/rss/search?q=artificial+intelligence |
+| Startups | https://news.google.com/rss/search?q=startups |
+
+Google News RSS was chosen because it is pre structured XML. Fetched raw it returns 100 item elements, each carrying title, source, pubDate and link, with no rendering and no anti bot handling required.
 
 Collector ids and any API token live only in `.env.local`, which is gitignored. They are never committed and never sent to the browser.
 
@@ -75,7 +79,8 @@ PriceWatch compares the field set of each snapshot against the historical maximu
 | `app/api/sources` | GET, everything the dashboard needs per source: latest run, latest rows, latest diff, health. |
 | `app/api/history` | GET, snapshots reshaped into chartable points, one series per plan. |
 | `app/api/dev/scenario` | Stages the deterministic demo sequence. Off by default in a production build, and deliberately enabled on the deployed demo instance with `NEXT_PUBLIC_PRICEWATCH_DEMO=1` so judges can walk the reliability story. Returns 404 whenever that flag is unset. |
-| `app/page.tsx` and `components/` | Dashboard shell and the panels: collector health, pricing table, price history chart, changes feed. |
+| `lib/headline.ts` | Maps a stored row onto the headline shape, keyed by article url. |
+| `app/page.tsx` and `components/` | Dashboard shell and the panels: collector health, headlines table, trend chart, changes feed. |
 
 Windows note: the CLI is spawned by running `npx-cli.js` with the current Node binary rather than the `npx.cmd` shim, because Node refuses to spawn `.cmd` files without a shell. Arguments are passed as an array so urls containing `&` or a query string cannot be mangled, and a timeout kills the whole process tree.
 
@@ -102,16 +107,42 @@ cp .env.local.example .env.local
 ```
 
 ```
-PRICEWATCH_SOURCE_A_NAME=Vercel
-PRICEWATCH_SOURCE_A_COLLECTOR_ID=your_collector_id
-PRICEWATCH_SOURCE_A_URL=https://vercel.com/pricing
+NEWSPULSE_TOPIC_A_COLLECTOR_ID=your_collector_id
+NEWSPULSE_TOPIC_A_NAME=Artificial Intelligence
+NEWSPULSE_TOPIC_A_URL=https://news.google.com/rss/search?q=artificial+intelligence
 
-PRICEWATCH_SOURCE_B_NAME=Netlify
-PRICEWATCH_SOURCE_B_COLLECTOR_ID=your_collector_id
-PRICEWATCH_SOURCE_B_URL=https://www.netlify.com/pricing/
+NEWSPULSE_TOPIC_B_COLLECTOR_ID=
+NEWSPULSE_TOPIC_B_NAME=Startups
+NEWSPULSE_TOPIC_B_URL=https://news.google.com/rss/search?q=startups
 ```
 
+Leaving topic B's collector id blank reuses topic A's collector against topic B's feed url.
+
 `.env.local` is gitignored. Never commit real collector ids or tokens. To track more than two pages, add entries to `config/sources.ts`, the whole app is written against the array rather than a single source.
+
+### Activating live collection
+
+Until a published collector id is present, the dashboard runs on the committed fixture and the demo controls. To switch it to live headlines:
+
+1. **Build the collector.** In Scraper Studio, or with the CLI, create a collector on the feed url whose description asks for one object per feed item with the fields `headline_title`, `source_or_site`, `published_time` and `article_url`:
+
+```
+npx -p @brightdata/cli bdata scraper create "https://news.google.com/rss/search?q=artificial+intelligence" "..."
+```
+
+2. **Save it to production.** This step matters and is easy to miss. A collector that only exists as a draft, or one whose fix was approved through `bdata scraper approve`, does not necessarily serve the new template on live runs. Open the collector in the Scraper Studio web IDE and use Save to Production before relying on it.
+
+3. **Verify with a real run** before wiring it in, so a bad template is caught here rather than in the app:
+
+```
+npx -p @brightdata/cli bdata scraper run <collectorId> "https://news.google.com/rss/search?q=artificial+intelligence" --pretty
+```
+
+Confirm the output has one object per story with a non empty title and link. Note there is no format flag on `scraper run` and none is needed: the collector fetches the feed itself and returns structured JSON. The `--format html` flag belongs to `bdata scrape`, the Web Unlocker command, and is only useful for inspecting the raw feed by hand, because its default markdown output strips the XML tags.
+
+4. **Put the id in `.env.local`** as `NEWSPULSE_TOPIC_A_COLLECTOR_ID` and restart the dev server. The next collect populates real headlines, and every panel, the diff, the change feed and Collector Health, works on them with no further changes.
+
+Normalization already unwraps the usual RSS envelope names (`item`, `items`, `entries`, `entry`, `articles`), so the collector can return its stories under any of them.
 
 ### Run
 

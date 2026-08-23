@@ -52,6 +52,9 @@ export function fieldOf(row: Record<string, string>, candidates: string[]): stri
 }
 
 export const PLAN_FIELDS = ["plan_name", "planname", "plan", "name", "title", "tier"];
+
+/** Candidate names for the field a row is labelled by in the change feed. */
+export const LABEL_FIELDS = ["headline_title", "title", "headline", "plan_name", "name"];
 export const PRICE_FIELDS = ["monthly_price", "price", "cost", "amount"];
 export const PERIOD_FIELDS = ["billing_period", "period", "billing", "interval"];
 export const FEATURE_FIELDS = ["features", "feature_list", "includes"];

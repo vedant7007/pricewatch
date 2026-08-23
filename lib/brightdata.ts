@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { headlineKey } from "@/lib/headline";
 import { err, ok, type Result, type ScrapeRow } from "@/lib/types";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -10,8 +11,30 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 /** Fields a collector might use as the natural identity of a row, in preference order. */
 const KEY_FIELDS = ["key", "plan", "planname", "plan_name", "name", "title", "tier", "product", "sku", "id"];
 
-/** Arrays under these keys are treated as the row set when the CLI wraps results in an envelope. */
-const ENVELOPE_FIELDS = ["data", "results", "rows", "items", "records", "output"];
+/**
+ * Identity builders tried before KEY_FIELDS, for row shapes whose natural key is not a
+ * single named field. A news headline is keyed by its article url, because titles repeat
+ * across outlets and get lightly reworded between runs.
+ */
+const KEY_BUILDERS = [headlineKey];
+
+/**
+ * Arrays under these keys are treated as the row set when the collector wraps results in an
+ * envelope. The RSS names (item, items, entries, entry) are here because a feed collector
+ * returns its stories under the feed's own element name rather than a generic "data" key.
+ */
+const ENVELOPE_FIELDS = [
+  "data",
+  "results",
+  "rows",
+  "items",
+  "item",
+  "entries",
+  "entry",
+  "articles",
+  "records",
+  "output",
+];
 
 /** Deepest envelope nesting we will unwrap before giving up, a guard against pathological payloads. */
 const MAX_UNWRAP_DEPTH = 5;
@@ -226,6 +249,11 @@ function isEmptyRow(row: ScrapeRow): boolean {
 
 /** Picks a stable identity for a row. Rows with no usable identity get an empty key and are flagged downstream. */
 function deriveKey(record: Record<string, string>): string {
+  for (const build of KEY_BUILDERS) {
+    const built = build(record);
+    if (built.trim() !== "") return built.trim();
+  }
+
   for (const candidate of KEY_FIELDS) {
     const match = Object.keys(record).find((field) => field.toLowerCase().replace(/\s+/g, "_") === candidate);
     if (match && record[match].trim() !== "") return record[match].trim();

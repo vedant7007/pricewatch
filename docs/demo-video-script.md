@@ -4,7 +4,7 @@
 
 - **Keep credentials off screen.** Close `.env.local`, `.env.local.example`, and any terminal that has run `bdata login`. If you show a terminal, clear scrollback first. Collector ids should never be visible in a frame.
 - Run from **local dev** (`npm run dev`), not the deployed URL. Live collection genuinely calls Scraper Studio locally and that is the shot that matters.
-- Have the browser at desktop width, dark theme, and only the PriceWatch tab visible. No bookmarks bar, no notifications.
+- Have the browser at desktop width and only the NewsPulse tab visible. No bookmarks bar, no notifications.
 - Narrate. A silent screen recording scores worse than a spoken walkthrough. Speak at a normal pace, do not rush the two money shots.
 
 ---
@@ -13,7 +13,7 @@
 
 ### 0:00 to 0:15: Open on the broken state, not the product
 
-**On screen:** the Collector Health card already in its DEGRADED state (click Degrade before you start recording so the very first frame is amber). Hold on the amber card and the `MISSING billing_period` chip.
+**On screen:** the console at /dashboard already in its DEGRADED state (click Degrade before you start recording so the very first frame is amber). Hold on the amber state and the `MISSING published` chip.
 
 **Say:**
 > "This is what a broken scraper actually looks like. Not a crash. Not an error page. A successful run, valid JSON, the right number of rows, and one field silently gone. Most scraping tools would show you a green checkmark here. Nobody finds out until the data is already wrong."
@@ -22,26 +22,26 @@
 
 ---
 
-### 0:15 to 0:30: What PriceWatch is
+### 0:15 to 0:30: What NewsPulse is
 
-**On screen:** click Healthy, let the card settle to 100 percent, then scroll so the pricing table and history chart are visible.
+**On screen:** open the live surface, let the headline lanes run, then scroll so the change feed and coverage are visible.
 
 **Say:**
-> "PriceWatch tracks competitor pricing across providers over time. It does the normal things: current plans, price history, what changed since the last run. But the biggest panel on the page is the health of the scraper itself, and that is the whole point of the project."
+> "NewsPulse watches a news topic continuously. It does the normal things: current headlines, who is carrying the story, what changed since the last run. But the part that matters is the health of the scraper itself, and that is the whole point of the project."
 
 ---
 
 ### 0:30 to 1:00: Live collection through Scraper Studio
 
-**On screen:** click Refresh on the Vercel source. Let the button show its Collecting state. Wait for the real run to finish and the toast to appear.
+**On screen:** click Collect now. Let it show its Collecting state. Wait for the real run to finish and the toast to land.
 
 **Say:**
-> "This is a real collection running right now. It shells out to the Bright Data CLI, which runs a collector I built in **Bright Data Scraper Studio**. I want to be precise about this: I did not write a single CSS selector in this project. Every field is defined by a **plain-language field description**, something like 'the plan name, the monthly price, the billing period, and the included features'. Scraper Studio derives the extraction from that description."
+> "This is a real collection running right now. It shells out to the Bright Data CLI, which runs a collector I built in **Bright Data Scraper Studio**. I want to be precise about this: I did not write a single CSS selector in this project. Every field is defined by a **plain-language field description**, something like 'one object per feed item with the headline title, the source, the publication time and the article url'. Scraper Studio derives the extraction from that description."
 
-**On screen:** as the toast lands and rows update, hover the source page link so it is obvious these are real public pricing pages.
+**On screen:** as the toast lands and rows update, hover a headline so it is obvious these link out to real published articles.
 
 **Say:**
-> "Two collectors, one on Vercel's pricing page, one on Netlify's."
+> "One collector, pointed at a Google News feed. Switching topic switches the feed, not the collector."
 
 ---
 
@@ -61,35 +61,35 @@
 **On screen:** click **Degrade**. Let the card animate to amber. Hold long enough for the viewer to read the badge, the 75 percent, and the named field.
 
 **Say:**
-> "Now let me break it on purpose. A field stops being extracted. Watch the card. Coverage drops to 75 percent, the status goes DEGRADED, and it names the exact field that disappeared: billing period. Nothing crashed here. The run succeeded. That is the failure mode that normally hides."
+> "Now let me break it on purpose. A field stops being extracted. Watch the card. Coverage drops to 75 percent, the status goes DEGRADED, and it names the exact field that disappeared: published. Nothing crashed here. The run succeeded. That is the failure mode that normally hides."
 
 **Beat. Then click Recover.**
 
 **Say:**
-> "And the next run heals it. Coverage back to 100 percent, a RECOVERED chip naming the field that came back, and the price change that arrived with it flows straight into the history chart and the change feed."
+> "And the next run brings it back. Coverage returns to 100 percent, the field that recovered is named, and the run is recorded alongside every previous one."
 
-**On screen:** scroll briefly to show the changes feed entry with the struck-through old price and the highlighted new one.
+**On screen:** scroll briefly to show the change feed entry with the struck-through old wording beside the new.
 
 **Say:**
 > "The way this works is that coverage is measured against the most fields that collector has ever returned, not against a schema I declared up front. So a field that quietly vanishes cannot hide. It is arithmetic, not configuration."
 
 ---
 
-### 2:05 to 2:25: Compare view
+### 2:05 to 2:25: Who is carrying the story
 
-**On screen:** click Compare. Show the tier aligned table with the cheaper marker and the unpaired tier.
+**On screen:** scroll to the source landscape. Outlet size is share of coverage, computed from the headlines just collected.
 
 **Say:**
-> "And because both collectors return clean structured data, the two providers align tier by tier, cheapest against cheapest, with the cheaper side marked and tiers that only one provider offers called out as unpaired."
+> "Nothing here is configured. These outlets are whoever the feed returned, ranked by how much of the coverage they carry, and the words underneath are their real frequency across the current headlines."
 
 ---
 
 ### 2:25 to 2:40: Close on the thesis
 
-**On screen:** back to the Collector Health card at 100 percent, healthy and green. Hold still.
+**On screen:** back to the live surface with the lanes still running and the pipeline healthy. Hold still.
 
 **Say:**
-> "Scrapers do not fail loudly. PriceWatch makes them fail visibly."
+> "Scrapers do not fail loudly. NewsPulse makes them fail visibly."
 
 **End card, on screen for the last 3 seconds:** project name, live URL, repo URL.
 
@@ -118,4 +118,4 @@ Target 2:40, which leaves headroom under 3 minutes for natural pacing.
 - "I did not write a single CSS selector"
 - "coverage against the most fields it has ever returned"
 - "when extraction breaks, you find out immediately and by name"
-- "Scrapers do not fail loudly. PriceWatch makes them fail visibly."
+- "Scrapers do not fail loudly. NewsPulse makes them fail visibly."

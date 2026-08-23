@@ -2,105 +2,110 @@
 
 A live news headline tracker that treats scraper reliability as a first class signal.
 
-NewsPulse tracks Google News headlines on a topic over time, detects which stories appeared, dropped off or were reworded between runs, and shows how healthy the underlying extraction is while it does so. Most scraping dashboards go quiet when extraction silently degrades. NewsPulse makes that degradation visible: if a field stops being extracted the dashboard says so, and when it comes back it says that too.
+**Live:** https://pricewatch-nu-one.vercel.app
+**Repository:** https://github.com/vedant7007/pricewatch
 
-It shares its engine with PriceWatch, the pricing tracker this project grew out of. The diff, the Collector Health model, the coverage-against-history measure, the store and the Windows safe spawn path are unchanged, only the domain shape and the labels differ.
+NewsPulse watches a topic continuously through Google News, and on every run answers two questions instead of one: what changed in the coverage, and can this run be trusted. Stories that appeared, stories that dropped off, and headlines that were reworded are all reported by name. Underneath that, the health of the extraction itself is on screen, because the dangerous failure in scraping is not the crash, it is the run that succeeds while quietly losing a field.
+
+The site at `/` is the live surface. The operator console lives at `/dashboard`.
+
+## What it does
+
+- Tracks two topics, each one a Google News RSS feed, collected through a single Bright Data Scraper Studio collector.
+- Matches stories across runs by article url, so a reworded headline registers as a change on the same story rather than one story leaving and another arriving.
+- Reports added, dropped and shifted stories, plus fields that vanished from every row and fields that came back.
+- Measures field coverage against the most fields the collector has ever produced, which is what makes a silent field loss detectable.
+- Ranks the outlets carrying the topic and the words carrying its coverage, both computed from the headlines actually collected.
+
+Nothing on the page is invented. Values the data layer does not have, latency and uptime among them, are absent rather than fabricated.
 
 ## How Scraper Studio is used
 
-PriceWatch writes no scraping logic of its own. Every field on every tracked page is extracted by a **Bright Data Scraper Studio** collector.
+NewsPulse writes no scraping logic of its own. No CSS selector, no XPath. Every field is extracted by a **Bright Data Scraper Studio** collector.
 
-Each collector is created in Scraper Studio by describing the wanted fields in plain language, for example "the plan name, the monthly price, the billing period, and the list of included features". Scraper Studio derives the extraction logic from that description. PriceWatch then invokes the collector through the **Bright Data CLI**:
+The collector was created by describing the wanted fields in plain language, roughly "one object per feed item with the headline title, the source, the publication time and the article url". Scraper Studio derives the extraction from that description. NewsPulse drives it from the **Bright Data CLI**:
 
 ```
-npx -p @brightdata/cli bdata scraper run <collectorId> <url> --pretty
+npx -p @brightdata/cli bdata scraper run <collectorId> <feedUrl> --sync --pretty
 ```
 
-The CLI returns structured JSON on stdout. PriceWatch parses it, normalizes it into rows, and stores a snapshot. That single call is the entire scraping surface of this project, and it lives in one file, `lib/brightdata.ts`.
+That single call is the entire scraping surface of the project, and it lives in one file, `lib/brightdata.ts`.
 
-**Why the plain-language description is what makes self-healing possible.** A hand written CSS selector encodes one specific version of one specific page. When the page is redesigned the selector matches nothing and the scraper breaks silently. A Scraper Studio collector instead holds an intent: what the field *means*, not where it currently sits in the DOM. When a pricing page changes structure, Scraper Studio re-derives extraction from that description rather than failing outright. The scraper heals because the instruction was never tied to the markup in the first place.
+One collector serves every topic, because it is defined by what the fields mean rather than by which query produced the feed. Adding a topic is a new feed url, not a new collector.
 
-PriceWatch is the layer that proves this is working. It records what each run actually produced, compares it against every previous run, and reports when a field stops appearing and when it returns.
-
-One collector serves every topic, because it is defined by what the feed fields mean rather than by which query produced the feed:
-
-| Topic | Feed tracked |
+| Topic | Feed |
 | --- | --- |
 | Artificial Intelligence | https://news.google.com/rss/search?q=artificial+intelligence |
 | Startups | https://news.google.com/rss/search?q=startups |
 
-Google News RSS was chosen because it is pre structured XML. Fetched raw it returns 100 item elements, each carrying title, source, pubDate and link, with no rendering and no anti bot handling required.
+### Getting the collector to production
 
-Collector ids and any API token live only in `.env.local`, which is gitignored. They are never committed and never sent to the browser.
+Worth recording, because it cost real time. A collector whose fix has been approved through `bdata scraper approve` does not necessarily serve that template on live runs. The published version only updated after using **Save to Production in the Scraper Studio web IDE**. A CLI only workflow reports success at every step while continuing to run the old template.
 
-## Self-healing and reliability
+Two other things the live feed taught us, neither visible from the description:
 
-### The diff engine
+- The collector returns `title`, `publish_date`, `description` and `guid`. There is no link field and no source field. The article url and the outlet are both inside the html of the description, and the outlet is also suffixed onto the title. `lib/headline.ts` canonicalizes all of that onto four fields before anything is stored.
+- The async trigger rejects this collector with `422 output_schema_incompatible` because of a linked output schema mismatch, and the CLI exposes no override. Sync mode runs it correctly, so the spawn path passes `--sync`.
 
-Every collect is compared against the previous snapshot for that source (`lib/diff.ts`). The diff reports:
+### Why a plain language description is the more durable design
 
-- **Added rows**, plans that appeared since the last run.
-- **Removed rows**, plans that were present before and are gone now.
-- **Changed fields**, with both the old and the new raw value preserved.
-- **Missing fields**, present in the previous snapshot and absent from this one.
-- **Recovered fields**, absent last time and present again now.
-- **Skipped rows**, rows with no stable key, counted rather than silently dropped.
+A hand written selector encodes one version of one page. Redesign the page and it matches nothing, silently, and the failure looks like success. A Scraper Studio collector encodes intent: what the field means, not where it currently sits. That is structurally more durable, because it was never bound to one version of the markup.
 
-Rows are matched across runs by a stable key derived from the plan name, so a plan can move position on the page without registering as a change.
+It is not a guarantee, which is exactly why NewsPulse exists. No extraction layer, however it is specified, should be trusted to report its own health.
 
-Price comparison is numeric but never destructive. The raw string is always what gets stored and displayed. Comparison parses a number out of it, so `$20/mo` versus `$20 / month` is treated as formatting noise, while `$20/mo` versus `$25/mo` is a real change. Values with no number, such as `Custom` or `Free`, fall back to exact string comparison so wording changes still surface.
+## The detection model
 
-### The Collector Health model
+### The diff engine (`lib/diff.ts`)
 
-`lib/health.ts` turns run history into the numbers on the health card:
+Every collect is compared against the previous snapshot. The diff reports added rows, removed rows, changed fields with both raw values kept, missing fields, recovered fields, and a count of rows with no usable key, surfaced rather than silently dropped.
 
-- **Last status**, one of ok, partial or failed. A run that parsed cleanly but returned zero rows is partial, not healthy.
-- **Field coverage**, the fields seen in the latest snapshot divided by the most fields ever seen for that source, as a percentage. The reference is every field the collector has *ever* produced, so a field that quietly stops being extracted lowers coverage instead of disappearing without a trace.
-- **Missing fields** and **recovered fields**, named explicitly so the operator knows which part of the extraction moved.
-- **Consecutive failures**, counted back from the newest run until the first one that did not fail.
+### Collector health (`lib/health.ts`)
 
-### How missing-field detection surfaces degradation
+- **Status**: ok, partial or failed. A run that parsed cleanly but returned zero rows is partial, not healthy.
+- **Field coverage**: fields in the latest snapshot divided by the most fields ever seen for this collector.
+- **Missing and recovered fields**, named explicitly.
+- **Consecutive failures**, counted back from the newest run.
 
-This is the mechanism that catches the failure mode most scrapers hide. A collector that returns three of its four fields still returns HTTP 200 and still parses as valid JSON. Nothing throws. Row counts look fine. The only evidence is that one column is now empty everywhere.
+### The key insight
 
-PriceWatch compares the field set of each snapshot against the historical maximum. When a field drops out, coverage falls below 100 percent, the health card turns amber with a DEGRADED badge, and a warning chip names the exact field. When the next collect returns that field again, a RECOVERED chip appears and coverage returns to 100 percent. The failure and the recovery are both visible events rather than something noticed weeks later in a stale spreadsheet.
+A collector returning three of its four fields still returns HTTP 200, still parses as valid JSON, and still has a normal row count. Nothing throws. The only evidence is that one column is now empty everywhere.
+
+Because the reference is every field the collector has ever produced, a field dropping out mathematically cannot hide. Coverage falls below 100 percent, the state turns amber, and the exact field is named. When the next run returns it, coverage is restored and the recovery is reported too.
+
+To be precise about what is demonstrated: NewsPulse **detects** degradation and recovery, reproducibly, through the Healthy, Degrade and Recover controls in the console. It does not repair a collector. It tells a person to.
 
 ## Architecture
 
 | Component | Responsibility |
 | --- | --- |
-| `config/sources.ts` | Typed `Source[]`, one entry per tracked page, collector id and url read from the environment. |
-| `lib/brightdata.ts` | The Scraper Studio integration point. Spawns the Bright Data CLI, parses JSON out of noisy stdout, normalizes rows. |
-| `lib/store.ts` | `SnapshotStore` interface with a JSON file implementation. This interface is the swap point for SQLite or Postgres. |
-| `lib/diff.ts` | Snapshot comparison, price parsing, field movement detection. |
+| `config/sources.ts` | Typed `Source[]`, one entry per topic, collector id and feed url read from the environment. |
+| `lib/brightdata.ts` | The Scraper Studio integration point. Spawns the CLI, parses JSON out of noisy stdout, normalizes rows. |
+| `lib/headline.ts` | Canonicalizes a raw feed item onto title, source, published and article url, keyed by the url. |
+| `lib/diff.ts` | Snapshot comparison and field movement detection. |
 | `lib/health.ts` | Collector health from run and snapshot history. |
-| `lib/format.ts` | Display helpers, relative time and field lookup. |
-| `app/api/collect` | POST, runs one source or all of them, saves a snapshot and a run record, returns the diff. Failures are recorded and skipped over, never thrown. |
-| `app/api/sources` | GET, everything the dashboard needs per source: latest run, latest rows, latest diff, health. |
-| `app/api/history` | GET, snapshots reshaped into chartable points, one series per plan. |
-| `app/api/dev/scenario` | Stages the deterministic demo sequence. Off by default in a production build, and deliberately enabled on the deployed demo instance with `NEXT_PUBLIC_PRICEWATCH_DEMO=1` so judges can walk the reliability story. Returns 404 whenever that flag is unset. |
-| `lib/headline.ts` | Maps a stored row onto the headline shape, keyed by article url. |
-| `app/page.tsx` and `components/` | Dashboard shell and the panels: collector health, headlines table, trend chart, changes feed. |
+| `lib/newsroom.ts` | Derives the live surface view models from the API payloads. |
+| `lib/store.ts` | `SnapshotStore` interface with a JSON file implementation, the swap point for SQLite or Postgres. |
+| `app/api/collect` | POST, runs one topic or all, saves a snapshot and a run record, returns the diff. |
+| `app/api/sources` | GET, everything the UI needs per topic: latest run, rows, diff, health. |
+| `app/api/history` | GET, snapshots reshaped into chartable points. |
+| `app/page.tsx` | The live surface. |
+| `app/dashboard` | The operator console. |
 
-Windows note: the CLI is spawned by running `npx-cli.js` with the current Node binary rather than the `npx.cmd` shim, because Node refuses to spawn `.cmd` files without a shell. Arguments are passed as an array so urls containing `&` or a query string cannot be mangled, and a timeout kills the whole process tree.
+Windows note: the CLI is launched by running `npx-cli.js` under the current Node binary rather than the `npx.cmd` shim, because since the CVE-2024-27980 fix Node refuses to spawn a `.cmd` file without a shell. Arguments stay in an array so a url containing `&` cannot be mangled, and a timeout kills the whole process tree.
 
-## Setup and run
+## Setup
 
 ### Prerequisites
 
-- Node.js LTS (tested on 22.x).
-- A Bright Data account with at least one Scraper Studio collector.
-- The Bright Data CLI authenticated once on the machine:
+- Node.js LTS, tested on 22.x.
+- A Bright Data account with a Scraper Studio collector saved to production.
+- The CLI authenticated once:
 
 ```
 npx -p @brightdata/cli bdata login
 ```
 
-The spawned collector runs inherit that session. `BRIGHTDATA_API_TOKEN` is optional and only needed in environments without a stored login.
-
-### Configure sources
-
-Copy the example file and fill in your own collector ids:
+### Configure
 
 ```
 cp .env.local.example .env.local
@@ -116,64 +121,49 @@ NEWSPULSE_TOPIC_B_NAME=Startups
 NEWSPULSE_TOPIC_B_URL=https://news.google.com/rss/search?q=startups
 ```
 
-Leaving topic B's collector id blank reuses topic A's collector against topic B's feed url.
-
-`.env.local` is gitignored. Never commit real collector ids or tokens. To track more than two pages, add entries to `config/sources.ts`, the whole app is written against the array rather than a single source.
-
-### Activating live collection
-
-Until a published collector id is present, the dashboard runs on the committed fixture and the demo controls. To switch it to live headlines:
-
-1. **Build the collector.** In Scraper Studio, or with the CLI, create a collector on the feed url whose description asks for one object per feed item with the fields `headline_title`, `source_or_site`, `published_time` and `article_url`:
-
-```
-npx -p @brightdata/cli bdata scraper create "https://news.google.com/rss/search?q=artificial+intelligence" "..."
-```
-
-2. **Save it to production.** This step matters and is easy to miss. A collector that only exists as a draft, or one whose fix was approved through `bdata scraper approve`, does not necessarily serve the new template on live runs. Open the collector in the Scraper Studio web IDE and use Save to Production before relying on it.
-
-3. **Verify with a real run** before wiring it in, so a bad template is caught here rather than in the app:
-
-```
-npx -p @brightdata/cli bdata scraper run <collectorId> "https://news.google.com/rss/search?q=artificial+intelligence" --pretty
-```
-
-Confirm the output has one object per story with a non empty title and link. Note there is no format flag on `scraper run` and none is needed: the collector fetches the feed itself and returns structured JSON. The `--format html` flag belongs to `bdata scrape`, the Web Unlocker command, and is only useful for inspecting the raw feed by hand, because its default markdown output strips the XML tags.
-
-4. **Put the id in `.env.local`** as `NEWSPULSE_TOPIC_A_COLLECTOR_ID` and restart the dev server. The next collect populates real headlines, and every panel, the diff, the change feed and Collector Health, works on them with no further changes.
-
-Normalization already unwraps the usual RSS envelope names (`item`, `items`, `entries`, `entry`, `articles`), so the collector can return its stories under any of them.
+Leaving topic B's collector id blank reuses topic A's collector against topic B's feed. `.env.local` is gitignored. Collector ids are never committed and never sent to the browser.
 
 ### Run
 
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm run check      # assert based self check of the parsing and diff logic
+npm run check      # assert based self check of the parsing, diff and health logic
 npm run build      # production build
 ```
 
-Snapshots and run records are written to `data/*.json`, which is gitignored. Delete that folder to start from a clean history.
+Snapshots are written to `data/*.json`, which is gitignored. Delete that folder to start from a clean history.
 
-**Stop the dev server before running a build.** Both use the same `.next` directory, and building while `next dev` is running corrupts it. If you see `Cannot find module './chunks/vendor-chunks/next.js'`, stop the dev server, delete `.next`, and restart.
+**Stop the dev server before running a build.** Both use the same `.next` directory.
 
-### Demo mode
+## Deploying
 
-In development the dashboard shows a bordered DEMO MODE strip with three buttons: Healthy, Degrade, Recover. They call `/api/dev/scenario`, which rewrites the selected source stored history into a fixed sequence so the health card walks through healthy, a named missing field, and recovery identically on every take.
+Live collection shells out to the Bright Data CLI, which cannot run inside a serverless function. A deployed build detects this and says so plainly rather than presenting stored data as a live collect.
 
-Demo mode is off in any production build. To expose it on one deployed instance, for example a judge facing demo, set `NEXT_PUBLIC_PRICEWATCH_DEMO=1`. Both the flag and `NODE_ENV` are inlined at build time, so without the opt in the strip is removed from the client bundle rather than merely hidden, and the route returns 404.
+A deployed instance therefore serves a committed snapshot from `fixtures/demo-snapshots.json` plus the demo controls. That fallback is read only, gated on `NEXT_PUBLIC_PRICEWATCH_DEMO=1`, and never activates locally, so an empty local store still shows the empty states that invite a first collect. Its timestamps are rebased onto the current clock at read time, so the committed file stays byte stable while the page still reads as recent.
 
-### Deploying
+Snapshots on a serverless host are written to the system temp directory, which is per instance and ephemeral. Set `PRICEWATCH_DATA_DIR` to point the store somewhere durable if you mount one.
 
-Live collection shells out to the Bright Data CLI, which cannot run in a serverless function. A deployed build detects this and returns a clear message saying live collection runs locally, rather than presenting stored data as a live collect. Snapshots are written to the system temp directory on a serverless host, which is per instance and ephemeral; set `PRICEWATCH_DATA_DIR` to point the store somewhere durable if you mount one.
+## Platform feedback
+
+Offered constructively, from building against Scraper Studio for a sustained stretch rather than a single happy path.
+
+**The CLI self-heal flow does not publish.** `bdata scraper heal` previews a correct fix, and `bdata scraper approve` reports `status: done`, but live runs afterwards return the pre-heal output unchanged. Reproduced three times across two independent collectors, including one built minutes earlier with no prior heal history. Publishing appears to require the Save to Production step in the web IDE that the CLI flow does not perform, so a CLI only workflow silently keeps running the old template while every command reports success.
+
+**Generated templates can report success while emitting unusable values.** On a job board target, a generated collector returned the correct record count and correct per record urls, but every extracted field arrived as the string `[object Object]`. A follow up build returned the same structure with empty arrays. Both reported `status: done`.
+
+**Requested fields can be silently dropped at generation time.** Across several collectors, fields named as required in the create description never appeared in output, while sibling fields from the same description extracted correctly.
+
+None of this blocked the project, because the reliability model in NewsPulse is precisely what makes these failures visible rather than silent. It is worth reporting because the failure modes are quiet ones: every command returns success.
+
+## AI assistance disclosure
+
+This project was built primarily using **Claude Code** as an AI coding assistant.
+
+All generated code was reviewed and verified phase by phase rather than accepted wholesale. Each phase had an explicit verification step run before moving on: builds and type checks, an assert based self check suite, real API calls against the live collector, and inspection of the rendered output. Several defects were caught and fixed during that review, including a data loss bug where a corrupt store file was read as empty and then overwritten, a chart that plotted an article url because a number could be parsed out of it, and an ephemeral storage problem that made the deployed instance non deterministic.
+
+The author understands and can explain every technical decision in this repository, including the Windows spawn path, the canonicalization of the feed shape, the diff and coverage models, and the store's failure semantics.
 
 ## Tech stack
 
-- Next.js 15 (App Router) and React 19
-- TypeScript in strict mode, no `any` on any public signature
-- Tailwind CSS v4 with a token driven dark theme
-- shadcn/ui, restyled onto the token system
-- recharts for the price history chart
-- sonner for toasts
-- Bright Data Scraper Studio and the Bright Data CLI for all extraction
-- JSON file persistence behind a swappable repository interface, no native dependencies
+Next.js 15 (App Router), React 19, TypeScript in strict mode, Tailwind CSS v4 with a token driven theme, recharts, sonner. Bright Data Scraper Studio and the Bright Data CLI for all extraction. JSON file persistence behind a swappable repository interface, no native dependencies.

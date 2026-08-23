@@ -1,7 +1,7 @@
 {
-  "name": "pricewatch",
+  "name": "newspulse",
   "version": "0.1.0",
-  "description": "Pricing and competitive intelligence that treats scraper reliability as a first class signal, powered by Bright Data Scraper Studio.",
+  "description": "A live news headline tracker that treats scraper reliability as a first class signal, powered by Bright Data Scraper Studio.",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -55,8 +55,8 @@ export function TopBar({ status = "idle" }: { status?: OverallStatus }) {
           <GaugeIcon className="size-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-heading font-semibold tracking-tight text-ink">PriceWatch</p>
-          <p className="hidden text-label uppercase text-ink-3 sm:block">Pricing and competitive intelligence</p>
+          <p className="text-heading font-semibold tracking-tight text-ink">NewsPulse</p>
+          <p className="hidden text-label uppercase text-ink-3 sm:block">Live news intelligence</p>
         </div>
 
         {/* The dot never carries the meaning alone, the word next to it says the same thing. */}

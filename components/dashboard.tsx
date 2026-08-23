@@ -24,7 +24,7 @@ import type { SourceSummary, SourcesResponse } from "@/app/api/sources/route";
 type Remote<T> = { status: "loading" } | { status: "error"; error: string } | { status: "ready"; data: T };
 
 const COMPARE = "compare";
-const GENERIC_ERROR = "Could not reach the PriceWatch API. Is the dev server still running?";
+const GENERIC_ERROR = "Could not reach the NewsPulse API. Is the dev server still running?";
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });

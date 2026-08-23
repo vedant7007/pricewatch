@@ -347,7 +347,7 @@ function looksLikeAuthFailure(output: string): boolean {
 
 const SERVERLESS_HINT =
   "Live collection shells out to the Bright Data CLI, which is not available in this serverless deployment. " +
-  "Run PriceWatch locally to collect live, or use the demo controls to walk through the reliability story.";
+  "Run NewsPulse locally to collect live, or use the demo controls to walk through the reliability story.";
 
 const AUTH_HINT =
   'Bright Data CLI is not authenticated. Run "npx -p @brightdata/cli bdata login" or set BRIGHTDATA_API_TOKEN in .env.local.';

@@ -1,54 +1,60 @@
-# LinkedIn post drafts (Daily Bugle track)
+# LinkedIn post, Daily Bugle track
 
-Attach a clip or a two frame screenshot of the degrade to recover moment: the amber DEGRADED card with the named missing field, then the green RECOVERED chip at 100 percent.
+## Before you post, do these four things
+
+1. **Type the mentions, do not paste them.** Type `@WeMakeDevs` and `@Bright Data` and pick each one from the LinkedIn dropdown so they become real linked mentions. Typed as plain text they do nothing.
+2. **Attach the visual.** Either the degrade to recover clip (roughly 15 seconds: amber DEGRADED card with the named missing field, then the green RECOVERED chip back at 100 percent) or a two frame before and after screenshot of the same moment. The post is much weaker without it.
+3. **Fill the two placeholders** below with the live link and the repo link.
+4. **After posting, drop the post link into the WeMakeDevs X thread** that is actively collecting Scrape-Verse entries. That is what gets it counted for the track.
 
 ---
 
-## Draft A (recommended, leads with the insight)
+## Post text, ready to publish
 
 Most broken scrapers do not crash.
 
-That is the part people miss. A pricing page gets redesigned, your scraper still returns HTTP 200, still returns valid JSON, row counts still look normal. One field is just empty on every row now. Nothing throws, no alert fires, and your pricing team keeps making decisions on a column that stopped being extracted three weeks ago.
+That is the part people miss. The page gets redesigned, your scraper still returns a 200, the JSON is still valid, the row count still looks normal. One column is just silently empty now. Nothing throws. No alert fires. And your pricing team keeps making decisions on a field that stopped being extracted three weeks ago.
 
-I spent this weekend building PriceWatch for the Into the Scrape-Verse hackathon, and I made that failure mode the actual product.
+So for the Into the Scrape-Verse hackathon I built PriceWatch, and I made that exact failure mode the product.
 
-It tracks competitor pricing across providers over time, but the biggest panel on the dashboard is not the price table. It is the Collector Health card: field coverage against the historical maximum, which fields went missing, which came back, and how many runs failed in a row.
+It tracks competitor pricing across providers over time. But the biggest panel on the dashboard is not the price table. It is the Collector Health card: field coverage measured against the most fields that collector has *ever* returned, which fields went missing, which came back, and how many runs failed in a row.
 
-The part I keep showing people is fifteen seconds long. A field drops out, the card goes amber, DEGRADED, coverage falls to 75 percent, and a chip names the exact field that vanished. Next run, it heals. RECOVERED chip, back to 100 percent, and the price change that came with it flows into the chart.
+That one design choice is the thing I am proudest of. Because the benchmark is the collector's own history rather than a schema I declared up front, a field that quietly disappears cannot hide. Coverage drops, the card goes amber, and a chip names the exact field that vanished.
 
-The reason it can heal is Bright Data Scraper Studio. I did not write a single CSS selector. Every field is defined by a plain-language description of what it means, not where it sits in the DOM. When the page structure changes, extraction gets re-derived from that description instead of silently matching nothing.
+The demo is 15 seconds. A field drops out, the card goes DEGRADED at 75 percent with the missing field named. When it comes back, the card says so: RECOVERED chip, coverage returns to 100 percent, and the price change that arrived with it flows straight into the chart and the change feed.
 
-Brittle selectors break. Intent heals.
+Building on Bright Data Scraper Studio is what made this tractable. I wrote zero CSS selectors. Every field is defined by a plain-language description of what it means, not where it sits in the DOM, which is a far more durable instruction than one pinned to a single version of a page.
 
-Built with Next.js, TypeScript and Bright Data Scraper Studio.
+But I am not going to tell you extraction never breaks. Nothing can promise that. What I can promise is that when it breaks you know within one run, and you know exactly which field.
 
-@WeMakeDevs @Bright Data
+Scrapers do not fail loudly. PriceWatch makes them fail visibly.
+
+Live: [PASTE LIVE LINK]
+Code: [PASTE REPO LINK]
+
+Built with Bright Data Scraper Studio during the @WeMakeDevs Scrape-Verse hackathon.
 
 #BuildInPublic #WebScraping #BrightData #WeMakeDevs #NextJS #TypeScript
 
 ---
 
-## Draft B (shorter, punchier)
+## If you want a shorter variant
 
-Your scraper is probably not broken. It is worse than that: it is half working and not telling you.
+Most broken scrapers do not crash. They return a 200 with a silently missing column, and nobody notices until the data is already wrong.
 
-Page gets redesigned, scraper returns 200, JSON is valid, row count is fine, and one column is silently empty forever.
+So I built PriceWatch for the Into the Scrape-Verse hackathon: a competitor pricing tracker where scraper reliability is the headline feature, not a footnote.
 
-So for the Into the Scrape-Verse hackathon I built PriceWatch, a competitor pricing tracker where scraper reliability is the headline feature, not a footnote.
+Watch the clip. A field disappears, the health card goes amber and names it, and coverage drops. When the field returns, the card says that too.
 
-Watch the fifteen seconds in the clip: field disappears, health card goes amber and names it, next run it recovers to 100 percent.
+The trick is the benchmark. Coverage is measured against the most fields that collector has ever returned, not against a schema I declared up front, so a field that quietly vanishes cannot hide.
 
-It can heal because I wrote zero CSS selectors. Bright Data Scraper Studio extracts from a plain-language description of what each field means, so a redesign re-derives extraction instead of quietly matching nothing.
+I wrote zero CSS selectors for it. Bright Data Scraper Studio extracts from a plain-language description of what each field means, which is a more durable instruction than one tied to a single page layout. It is still not a guarantee, and that is exactly why the monitoring layer exists.
 
-Selectors break. Intent heals.
+Scrapers do not fail loudly. PriceWatch makes them fail visibly.
 
-@WeMakeDevs @Bright Data
+Live: [PASTE LIVE LINK]
+Code: [PASTE REPO LINK]
+
+Built with Bright Data Scraper Studio during the @WeMakeDevs Scrape-Verse hackathon.
 
 #BuildInPublic #BrightData #WeMakeDevs #WebScraping
-
----
-
-## Notes
-
-- Check the exact tag handles for WeMakeDevs and Bright Data on LinkedIn before posting, the plain text above will not create a real mention.
-- If you post the repo link, confirm no collector ids are committed first. They live in `.env.local`, which is gitignored, but check `.env.local.example` before making the repo public, it currently carries real ids.

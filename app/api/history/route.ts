@@ -25,6 +25,13 @@ const NEVER_NUMERIC = /url|link|href|slug|guid|id|key|date|time|published|post
 const MAX_NUMERIC_VALUE_LENGTH = 24;
 
 /**
+ * A measure has to be numeric for most rows, not just one. Outlet names like "9to5Mac" put a
+ * digit in an otherwise textual column, and without this share test a single one of them was
+ * enough to make the chart pick the source column and then plot nulls.
+ */
+const MIN_NUMERIC_SHARE = 0.6;
+
+/**
  * One point on the chart. Every tracked row key maps to its numeric price at that moment,
  * or null when the row was absent from that snapshot, which recharts renders as a gap
  * rather than a misleading straight line.
@@ -66,8 +73,10 @@ function pickPriceField(snapshots: Snapshot[]): string | null {
       );
     }).length;
 
+  const threshold = rows.length * MIN_NUMERIC_SHARE;
+
   for (const hint of PRICE_FIELD_HINTS) {
-    const hinted = fields.filter((field) => field.toLowerCase().includes(hint) && numericCount(field) > 0);
+    const hinted = fields.filter((field) => field.toLowerCase().includes(hint) && numericCount(field) >= threshold);
     if (hinted.length > 0) return hinted[0];
   }
 
@@ -80,7 +89,7 @@ function pickPriceField(snapshots: Snapshot[]): string | null {
       bestCount = count;
     }
   }
-  return bestCount > 0 ? best : null;
+  return bestCount >= threshold ? best : null;
 }
 
 function priceOf(row: ScrapeRow | undefined, priceField: string): number | null {

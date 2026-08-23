@@ -251,7 +251,36 @@ const normalized = toRows([
 ]);
 assert.equal(normalized?.length, 2);
 assert.equal(normalized?.[0].key, "https://news.google.com/rss/articles/one");
-assert.equal(normalized?.[0].title, "First story");
+assert.equal(normalized?.[0].headline_title, "First story");
+assert.equal(normalized?.[0].source_or_site, "Reuters");
+
+// The live Google News shape: no link and no source field, both buried in the description.
+const liveShape = toRows([
+  {
+    title: "Are We Thinking Correctly About AI Intelligence? - Quanta Magazine",
+    publish_date: "2026-08-20T14:05:44.000Z",
+    description:
+      '<a href="https://news.google.com/rss/articles/ABC?oc=5" target="_blank">Are We Thinking Correctly</a>&nbsp;<font color="#6f6f6f">Quanta Magazine</font>',
+    guid: "ABC",
+  },
+]);
+assert.equal(liveShape?.length, 1);
+assert.equal(liveShape?.[0].headline_title, "Are We Thinking Correctly About AI Intelligence?");
+assert.equal(liveShape?.[0].source_or_site, "Quanta Magazine");
+assert.equal(liveShape?.[0].published, "2026-08-20T14:05:44.000Z");
+assert.equal(liveShape?.[0].article_url, "https://news.google.com/rss/articles/ABC?oc=5");
+assert.equal(liveShape?.[0].key, "https://news.google.com/rss/articles/ABC?oc=5");
+// The bulky description and guid are not carried into storage.
+assert.equal(liveShape?.[0].description, undefined);
+
+// With no description the guid still yields a url and the title still yields the outlet.
+const guidOnly = toRows([{ title: "Alibaba launches placement - Reuters", guid: "XYZ", publish_date: "2026-08-23T04:47:00.000Z" }]);
+assert.equal(guidOnly?.[0].article_url, "https://news.google.com/rss/articles/XYZ?oc=5");
+assert.equal(guidOnly?.[0].source_or_site, "Reuters");
+assert.equal(guidOnly?.[0].headline_title, "Alibaba launches placement");
+
+// Non news shapes are untouched by the canonicalizer.
+assert.deepEqual(toRows({ title: "Solo" }), [{ title: "Solo", key: "Solo" }]);
 
 // A reworded headline on the same url is a change, not a removal plus an addition.
 const before = snapshot("n1", [{ key: "u1", headline_title: "Chipmaker raises guidance", article_url: "u1" }], "2026-05-01T00:00:00.000Z");

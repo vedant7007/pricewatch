@@ -1,4 +1,4 @@
-/* Design tokens and base styles for the PriceWatch control room theme, dark first. */
+/* Design tokens and base styles for NewsPulse: warm near black ground, editorial type, signal colour. */
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -11,52 +11,52 @@
    a colour, radius or size. Swapping the palette here restyles the whole app.
    --------------------------------------------------------------------------- */
 :root {
-  /* Layered surfaces, near black but never pure black. */
-  --pw-base: oklch(0.17 0.008 255);
-  --pw-sunken: oklch(0.15 0.008 255);
-  --pw-raised: oklch(0.21 0.009 255);
-  --pw-raised-2: oklch(0.245 0.01 255);
-  --pw-hover: oklch(0.28 0.012 255);
+  /* Near black ground, warm rather than blue. Layered by lightness only. */
+  --pw-base: #0a0a09;
+  --pw-sunken: #070706;
+  --pw-raised: #111110;
+  --pw-raised-2: #181816;
+  --pw-hover: #21201d;
 
-  /* Three step text hierarchy. */
-  --pw-text: oklch(0.97 0.003 255);
-  --pw-text-2: oklch(0.78 0.012 255);
-  --pw-text-3: oklch(0.62 0.014 255);
+  /* Warm editorial white and its two quieter steps. */
+  --pw-text: #ece9e0;
+  --pw-text-2: #a3a199;
+  --pw-text-3: #77766f;
 
-  /* Borders and rings, kept as alpha so they layer over any surface. */
-  --pw-border: oklch(1 0 0 / 9%);
-  --pw-border-strong: oklch(1 0 0 / 16%);
+  /* Rules are the warm white at low opacity, so they sit in the same family. */
+  --pw-border: rgb(236 233 224 / 9%);
+  --pw-border-strong: rgb(236 233 224 / 18%);
 
-  /* One vivid accent, used only for primary actions and the live state. */
-  --pw-accent: oklch(0.76 0.14 224);
-  --pw-accent-strong: oklch(0.82 0.15 224);
-  --pw-accent-ink: oklch(0.18 0.03 240);
-  --pw-accent-soft: oklch(0.76 0.14 224 / 14%);
+  /* Signal red carries live, new and change. Used sparingly and never decoratively. */
+  --pw-accent: #ff3b30;
+  --pw-accent-strong: #ff6259;
+  --pw-accent-ink: #0a0a09;
+  --pw-accent-soft: rgb(255 59 48 / 12%);
 
-  /* Semantic status colours, each always paired with a label or icon in the UI. */
-  --pw-success: oklch(0.75 0.16 155);
-  --pw-success-soft: oklch(0.75 0.16 155 / 14%);
-  --pw-warning: oklch(0.82 0.15 79);
-  --pw-warning-soft: oklch(0.82 0.15 79 / 14%);
-  --pw-danger: oklch(0.68 0.19 22);
-  --pw-danger-soft: oklch(0.68 0.19 22 / 14%);
+  /* State colours. Green healthy, amber warning, blue grey technical. */
+  --pw-success: #7fa889;
+  --pw-success-soft: rgb(127 168 137 / 14%);
+  --pw-warning: #d3a84c;
+  --pw-warning-soft: rgb(211 168 76 / 14%);
+  --pw-danger: #ff3b30;
+  --pw-danger-soft: rgb(255 59 48 / 12%);
+  --pw-technical: #8fa9b7;
+  --pw-technical-soft: rgb(143 169 183 / 12%);
 
-  /* Chart series palette, distinct hues that stay legible on a dark ground. */
-  --pw-series-1: oklch(0.78 0.13 225);
-  --pw-series-2: oklch(0.79 0.15 155);
-  --pw-series-3: oklch(0.83 0.14 82);
-  --pw-series-4: oklch(0.72 0.17 340);
-  --pw-series-5: oklch(0.75 0.15 285);
-  --pw-series-6: oklch(0.72 0.13 195);
+  /* Series palette for data, warm and desaturated rather than neon. */
+  --pw-series-1: #8fa9b7;
+  --pw-series-2: #7fa889;
+  --pw-series-3: #d3a84c;
+  --pw-series-4: #c98a7d;
+  --pw-series-5: #9a94b8;
+  --pw-series-6: #b7ae94;
 
-  /* Radius scale. */
-  --radius: 0.7rem;
+  --radius: 0.25rem;
 
-  /* Elevation: a hairline border plus a soft, wide shadow. Never a heavy drop. */
-  --pw-shadow-card: 0 1px 0 0 oklch(1 0 0 / 4%) inset, 0 8px 24px -12px oklch(0 0 0 / 55%);
-  --pw-shadow-raised: 0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 16px 40px -16px oklch(0 0 0 / 70%);
+  --pw-shadow-card: 0 1px 0 0 rgb(236 233 224 / 4%) inset;
+  --pw-shadow-raised: 0 1px 0 0 rgb(236 233 224 / 5%) inset, 0 24px 60px -40px rgb(0 0 0 / 90%);
 
-  /* shadcn contract, remapped onto the tokens above so its components inherit the theme. */
+  /* shadcn contract, remapped so its components inherit the palette. */
   --background: var(--pw-base);
   --foreground: var(--pw-text);
   --card: var(--pw-raised);
@@ -129,11 +129,25 @@
   --color-series-5: var(--pw-series-5);
   --color-series-6: var(--pw-series-6);
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
-  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-technical: var(--pw-technical);
+  --color-technical-soft: var(--pw-technical-soft);
+
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-system), ui-monospace, "SFMono-Regular", monospace;
+  --font-editorial: var(--font-editorial), Georgia, "Times New Roman", serif;
+  --font-heading: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale. Every number in the UI uses text-data or text-metric. */
+  /* Editorial scale, fluid rather than stepped. */
+  --text-hero: clamp(4rem, 10vw, 11rem);
+  --text-hero--line-height: 0.86;
+  --text-hero--letter-spacing: -0.035em;
+  --text-statement: clamp(2.75rem, 7vw, 8rem);
+  --text-statement--line-height: 0.9;
+  --text-statement--letter-spacing: -0.03em;
+  --text-editorial: clamp(1.75rem, 4vw, 4.25rem);
+  --text-editorial--line-height: 1.02;
+  --text-editorial--letter-spacing: -0.02em;
   --text-display: 1.75rem;
   --text-display--line-height: 2.1rem;
   --text-display--letter-spacing: -0.02em;
@@ -164,6 +178,8 @@
 
   --animate-rise: rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
+  --animate-live: live-breath 2.6s ease-in-out infinite;
+  --animate-arrive: arrive 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes rise {
@@ -174,6 +190,39 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes live-breath {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+/* A headline arriving comes in from the side, the direction carries the meaning. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lane-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -201,9 +250,33 @@
 
   body {
     @apply bg-surface text-ink;
-    /* A faint top glow keeps the near black ground from reading as flat. */
-    background-image: radial-gradient(80rem 32rem at 50% -18rem, oklch(0.76 0.14 224 / 9%), transparent 70%);
-    background-attachment: fixed;
+  }
+
+  /*
+   * Environmental texture, deliberately almost invisible: a fine noise field plus a wide
+   * rule grid. It stops the near black reading as flat without competing with content.
+   */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+      linear-gradient(to right, rgb(236 233 224 / 2.5%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(236 233 224 / 2%) 1px, transparent 1px);
+    background-size: 7.5rem 7.5rem;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   /* Every number, id and timestamp uses tabular figures so columns never jitter. */
@@ -218,6 +291,27 @@
 }
 
 @layer utilities {
+  /*
+   * One lane of the live headline field. The track holds the row twice, so translating it
+   * by exactly half its width loops seamlessly. Transform only, so it never triggers layout.
+   */
+  .lane-track {
+    display: flex;
+    width: max-content;
+    animation: lane-scroll linear infinite;
+    will-change: transform;
+  }
+
+  .lane-track:hover {
+    animation-play-state: paused;
+  }
+
+  /* Hairline rule that fades at both ends, used to open and close sections. */
+  .rule-fade {
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--pw-border-strong) 12%, var(--pw-border-strong) 88%, transparent);
+  }
+
   .panel-surface {
     background-color: var(--pw-raised);
     border: 1px solid var(--pw-border);
@@ -238,5 +332,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* The lanes stop rather than snapping to their end frame, so headlines stay readable. */
+  .lane-track {
+    animation: none !important;
+    transform: none !important;
   }
 }

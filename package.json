@@ -15,7 +15,8 @@
     "start": "next start",
     "lint": "eslint",
     "check": "tsx scripts/check.ts",
-    "fixture": "tsx scripts/build-fixture.ts"
+    "fixture": "tsx scripts/build-fixture.ts",
+    "fixture:capture": "tsx scripts/capture-fixture.ts"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",

@@ -1,121 +1,126 @@
-# Demo video script, 2 to 3 minutes, narrated
+# Demo video script, NewsPulse, 2 to 3 minutes, narrated
 
 ## Before you hit record
 
-- **Keep credentials off screen.** Close `.env.local`, `.env.local.example`, and any terminal that has run `bdata login`. If you show a terminal, clear scrollback first. Collector ids should never be visible in a frame.
-- Run from **local dev** (`npm run dev`), not the deployed URL. Live collection genuinely calls Scraper Studio locally and that is the shot that matters.
-- Have the browser at desktop width and only the NewsPulse tab visible. No bookmarks bar, no notifications.
-- Narrate. A silent screen recording scores worse than a spoken walkthrough. Speak at a normal pace, do not rush the two money shots.
+- **Keep credentials off screen.** Close `.env.local` and `.env.local.example`, and any terminal that has run `bdata login`. If a terminal is visible, clear the scrollback first. Collector ids should never appear in a frame.
+- **Run from local dev** (`npm run dev`), not the deployed url. Live collection genuinely calls Scraper Studio locally, and that is the shot that matters. The deployed instance serves a recorded snapshot, because a serverless function cannot run the CLI.
+- **Collect once before recording** so the homepage carries a full hundred headlines rather than the forty in the committed snapshot.
+- Browser at desktop width, only the NewsPulse tab visible. No bookmarks bar, no notifications.
+- **Narrate.** A silent screen recording scores worse than a spoken walkthrough. Normal pace. Do not rush the two moments that matter, which are the live collect and the degrade to recover.
 
 ---
 
 ## Shot list
 
-### 0:00 to 0:15: Open on the broken state, not the product
+### 0:00 to 0:15: Open on the failure, not the product
 
-**On screen:** the console at /dashboard already in its DEGRADED state (click Degrade before you start recording so the very first frame is amber). Hold on the amber state and the `MISSING published` chip.
+**On screen:** `/dashboard`, already in its DEGRADED state. Click Degrade before you start recording so the very first frame is amber. Hold on the amber state and the `MISSING published` chip.
 
 **Say:**
-> "This is what a broken scraper actually looks like. Not a crash. Not an error page. A successful run, valid JSON, the right number of rows, and one field silently gone. Most scraping tools would show you a green checkmark here. Nobody finds out until the data is already wrong."
+> "This is what a broken scraper actually looks like. Not a crash. Not an error page. The run succeeded, the JSON is valid, the row count is exactly what it should be, and one field is silently gone. Most tools would show you a green check here. Nobody finds out until the data is already wrong."
 
-*Why this order: the problem lands harder when the audience sees the failure before they know what the product is.*
+*The problem lands harder when the audience sees the failure before they know what the product is.*
 
 ---
 
-### 0:15 to 0:30: What NewsPulse is
+### 0:15 to 0:32: What NewsPulse is
 
-**On screen:** open the live surface, let the headline lanes run, then scroll so the change feed and coverage are visible.
+**On screen:** navigate to `/`. Let the headline lanes run for a beat. Scroll slowly past the change feed and the coverage words.
 
 **Say:**
-> "NewsPulse watches a news topic continuously. It does the normal things: current headlines, who is carrying the story, what changed since the last run. But the part that matters is the health of the scraper itself, and that is the whole point of the project."
+> "NewsPulse watches a news topic continuously. Current headlines, who is carrying the story, what appeared and what dropped off since the last run. Every headline you see is real, scraped minutes ago. But the thing I actually built this for is underneath: the health of the scraper itself."
 
 ---
 
-### 0:30 to 1:00: Live collection through Scraper Studio
+### 0:32 to 1:05: Real collection through Scraper Studio
 
-**On screen:** click Collect now. Let it show its Collecting state. Wait for the real run to finish and the toast to land.
-
-**Say:**
-> "This is a real collection running right now. It shells out to the Bright Data CLI, which runs a collector I built in **Bright Data Scraper Studio**. I want to be precise about this: I did not write a single CSS selector in this project. Every field is defined by a **plain-language field description**, something like 'one object per feed item with the headline title, the source, the publication time and the article url'. Scraper Studio derives the extraction from that description."
-
-**On screen:** as the toast lands and rows update, hover a headline so it is obvious these link out to real published articles.
+**On screen:** click **Collect now**. Let it show its Collecting state. Wait for the real run to finish and the toast to land. The headline count updates.
 
 **Say:**
-> "One collector, pointed at a Google News feed. Switching topic switches the feed, not the collector."
+> "That is a real collection, running right now. It shells out to the Bright Data CLI, which runs a collector I built in **Bright Data Scraper Studio**. A hundred headlines, from about sixty different outlets, in one call."
+
+**On screen:** hover a headline so it is obvious these link out to real published articles.
+
+**Say:**
+> "And I want to be precise about this. There is no CSS selector anywhere in this project. Not one."
 
 ---
 
-### 1:00 to 1:25: Why the collector is specified by intent
+### 1:05 to 1:35: The plain-language collector, and getting it to production
 
-**On screen:** show the Scraper Studio collector's plain-language field description next to the structured JSON that came back from the run you just did.
+**On screen:** show the collector's field description in Scraper Studio next to the JSON that just came back.
 
 **Say:**
-> "There is no CSS selector anywhere in this project. The collector is specified by what each field means, not by where it sits in the DOM, and that is a more durable instruction than a selector pinned to one version of one page. But I am not going to claim it can never break. Nothing can promise that. What I can do is prove that when extraction does break, you find out immediately."
+> "The collector is defined by a **plain-language field description**. Roughly: one object per feed item, with the headline title, the source, the publication time and the article url. Scraper Studio derives the extraction from that sentence. That is a far more durable instruction than a selector pinned to one version of one page."
 
-*Do not claim the collector self-repaired. It was not demonstrated, so it does not go in the video.*
+**Say, over the same shot:**
+> "It also did not work first time. The feed returns no link field and no source field, both are buried in the description html. I healed the collector to fix that, and here is the part worth knowing. The CLI previewed a correct fix and reported approved, but live runs kept serving the old template. It only actually published after Save to Production in the Scraper Studio web IDE. That went into my submission as platform feedback."
+
+*This beat is honest and it is a strength. It shows real depth of use rather than a happy path demo.*
 
 ---
 
-### 1:25 to 2:05: Detection and recovery, the money shot
+### 1:35 to 2:20: Detection, the moment that matters
 
-**On screen:** click **Degrade**. Let the card animate to amber. Hold long enough for the viewer to read the badge, the 75 percent, and the named field.
+**On screen:** back to `/dashboard`. Click **Degrade**. Let the state settle to amber. Hold long enough to read the badge, the 75 percent, and the named field.
 
 **Say:**
-> "Now let me break it on purpose. A field stops being extracted. Watch the card. Coverage drops to 75 percent, the status goes DEGRADED, and it names the exact field that disappeared: published. Nothing crashed here. The run succeeded. That is the failure mode that normally hides."
+> "Now let me break it on purpose. A field stops being extracted. Watch. Coverage drops to 75 percent, the state goes DEGRADED, and it names the exact field that vanished: published. Nothing crashed. The run succeeded. That is the failure mode that normally hides."
 
 **Beat. Then click Recover.**
 
 **Say:**
-> "And the next run brings it back. Coverage returns to 100 percent, the field that recovered is named, and the run is recorded alongside every previous one."
+> "And when the field comes back, it says that too. Coverage returns to 100 percent, the recovered field is named, and the run is recorded next to every previous one."
 
-**On screen:** scroll briefly to show the change feed entry with the struck-through old wording beside the new.
+**On screen:** scroll to show the change feed entry with the old wording struck through beside the new.
 
 **Say:**
-> "The way this works is that coverage is measured against the most fields that collector has ever returned, not against a schema I declared up front. So a field that quietly vanishes cannot hide. It is arithmetic, not configuration."
+> "The reason this works is the benchmark. Coverage is measured against the most fields that collector has **ever** returned, not against a schema I declared up front. So a field that quietly disappears cannot hide. It is arithmetic, not configuration."
+
+*Say detection, not repair. NewsPulse detects and reports. A person fixes the collector. Do not claim otherwise on camera.*
 
 ---
 
-### 2:05 to 2:25: Who is carrying the story
+### 2:20 to 2:40: Close
 
-**On screen:** scroll to the source landscape. Outlet size is share of coverage, computed from the headlines just collected.
-
-**Say:**
-> "Nothing here is configured. These outlets are whoever the feed returned, ranked by how much of the coverage they carry, and the words underneath are their real frequency across the current headlines."
-
----
-
-### 2:25 to 2:40: Close on the thesis
-
-**On screen:** back to the live surface with the lanes still running and the pipeline healthy. Hold still.
+**On screen:** back to `/`, lanes still running, pipeline healthy. Hold still and let it breathe.
 
 **Say:**
+> "The world keeps moving. NewsPulse keeps watching."
+
+**Beat.**
+
 > "Scrapers do not fail loudly. NewsPulse makes them fail visibly."
 
-**End card, on screen for the last 3 seconds:** project name, live URL, repo URL.
+**End card, last 3 seconds:** NewsPulse, the live url, the repo url.
 
 ---
 
-## Timing summary
+## Timing
 
 | Segment | Length | Running total |
 | --- | --- | --- |
-| Broken state open | 15s | 0:15 |
-| What it is | 15s | 0:30 |
-| Live Scraper Studio collection | 30s | 1:00 |
-| Why intent beats selectors | 25s | 1:25 |
-| Degrade to recover | 40s | 2:05 |
-| Compare view | 20s | 2:25 |
-| Close | 15s | 2:40 |
+| Open on the failure | 15s | 0:15 |
+| What NewsPulse is | 17s | 0:32 |
+| Real collection | 33s | 1:05 |
+| Plain-language collector and heal to production | 30s | 1:35 |
+| Degrade to recover | 45s | 2:20 |
+| Close | 20s | 2:40 |
 
-Target 2:40, which leaves headroom under 3 minutes for natural pacing.
+Target 2:40, which leaves headroom under three minutes for natural pacing.
 
 ---
 
-## Phrases to make sure you actually say out loud
+## Say these out loud, word for word
 
 - "Bright Data Scraper Studio"
 - "plain-language field description"
-- "I did not write a single CSS selector"
-- "coverage against the most fields it has ever returned"
-- "when extraction breaks, you find out immediately and by name"
+- "There is no CSS selector anywhere in this project"
+- "coverage against the most fields that collector has ever returned"
+- "Save to Production in the Scraper Studio web IDE"
 - "Scrapers do not fail loudly. NewsPulse makes them fail visibly."
+
+## Do not say
+
+- That the scraper repairs itself unattended. It does not. The heal needed a human step in the web IDE, and that is the better story anyway.
+- Any number the product does not measure. There is no latency figure, no uptime percentage, no repair counter. Every value on screen is real, and that is worth more than a fuller looking dashboard.

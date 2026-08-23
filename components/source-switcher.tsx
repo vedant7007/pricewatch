@@ -1,4 +1,4 @@
-// Segmented control for switching between each tracked source and the side by side compare view.
+// Segmented control for switching between each tracked topic and the side by side compare view.
 
 "use client";
 
@@ -22,7 +22,7 @@ export function SourceSwitcher({
   return (
     <div
       role="group"
-      aria-label="Select a source to view"
+      aria-label="Select a topic to view"
       className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-surface-sunken p-1"
     >
       {options.map((option) => {

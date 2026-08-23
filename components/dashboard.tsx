@@ -7,12 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ActivityIcon, Loader2Icon, RotateCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { ChangesFeed } from "@/components/changes-feed";
-import { ComparisonTable } from "@/components/comparison-table";
 import { DemoControls, type DemoStep } from "@/components/demo-controls";
 import { HealthCard } from "@/components/health-card";
 import { Panel, PanelError, PanelSkeleton } from "@/components/panel";
 import { PriceChart } from "@/components/price-chart";
-import { PricingTable } from "@/components/pricing-table";
+import { HeadlinesTable } from "@/components/headlines-table";
 import { SourceSwitcher, type SwitcherOption } from "@/components/source-switcher";
 import { TopBar, type OverallStatus } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
@@ -214,14 +213,14 @@ export function Dashboard() {
     const history = histories[source.id] ?? { status: "loading" as const };
     if (history.status === "loading") {
       return (
-        <Panel title={`${source.name} over time`} eyebrow="Price history" delayMs={delayMs}>
+        <Panel title={`${source.name} over time`} eyebrow="Trend" delayMs={delayMs}>
           <PanelSkeleton lines={6} />
         </Panel>
       );
     }
     if (history.status === "error") {
       return (
-        <Panel title={`${source.name} over time`} eyebrow="Price history" delayMs={delayMs}>
+        <Panel title={`${source.name} over time`} eyebrow="Trend" delayMs={delayMs}>
           <PanelError message={history.error} onRetry={() => void loadHistory(source.id)} />
         </Panel>
       );
@@ -295,8 +294,8 @@ export function Dashboard() {
           <PanelError message={sources.error} onRetry={() => void loadSources()} />
         </Panel>
       ) : visible.length === 0 ? (
-        <Panel title="No sources configured" eyebrow="Setup">
-          <PanelError message="No sources are configured. Add collector ids to .env.local and restart the dev server." />
+        <Panel title="No topics configured" eyebrow="Setup">
+          <PanelError message="No topics are configured. Add NEWSPULSE_TOPIC_A_COLLECTOR_ID and feed urls to .env.local, then restart the dev server." />
         </Panel>
       ) : compare ? (
         <div className="space-y-5">
@@ -311,22 +310,18 @@ export function Dashboard() {
               />
             ))}
           </div>
-          {/* One aligned table replaces the two independent stacks, so the comparison is
-              actually made rather than left to the reader. */}
-          {visible.length >= 2 ? (
-            <ComparisonTable a={visible[0]} b={visible[1]} delayMs={120} />
-          ) : (
-            <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-              {visible.map((source, index) => (
-                <PricingTable
-                  key={source.id}
-                  rows={source.latestRows}
-                  sourceName={source.name}
-                  delayMs={index * 60 + 120}
-                />
-              ))}
-            </div>
-          )}
+          {/* Headlines have no price rank to align on, so topics sit side by side. The tier
+              aligned ComparisonTable stays in the tree for the pricing shape. */}
+          <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+            {visible.map((source, index) => (
+              <HeadlinesTable
+                key={source.id}
+                rows={source.latestRows}
+                sourceName={source.name}
+                delayMs={index * 60 + 120}
+              />
+            ))}
+          </div>
           <div className="grid min-w-0 gap-5 lg:grid-cols-2">
             {visible.map((source, index) => (
               <div key={source.id} className="min-w-0">{renderChart(source, index * 60 + 180)}</div>
@@ -358,14 +353,14 @@ export function Dashboard() {
           </div>
           <div className="min-w-0 lg:col-span-3">{renderChart(visible[0], 140)}</div>
           <div className="min-w-0 lg:col-span-3">
-            <PricingTable rows={visible[0].latestRows} sourceName={visible[0].name} delayMs={200} />
+            <HeadlinesTable rows={visible[0].latestRows} sourceName={visible[0].name} delayMs={200} />
           </div>
         </div>
       )}
 
         <p className="flex items-center gap-2 pt-2 text-body text-ink-3">
           <ActivityIcon aria-hidden="true" className="size-3.5" />
-          Data collected through Bright Data Scraper Studio collectors, invoked by the Bright Data CLI.
+          Headlines collected through a Bright Data Scraper Studio collector, invoked by the Bright Data CLI.
         </p>
       </main>
     </>

@@ -1,4 +1,4 @@
-// Price history chart: one themed line per tracked plan, with gaps for snapshots that lacked the row.
+// Trend chart: one themed line per tracked series, with gaps for snapshots that lacked the row.
 
 "use client";
 
@@ -95,16 +95,16 @@ export function PriceChart({
 
   return (
     <Panel
-      eyebrow="Price history"
+      eyebrow="Trend"
       title={`${sourceName} over time`}
-      description={data.priceField ? `Charting the "${data.priceField}" field` : undefined}
+      description={data.priceField ? `Charting the "${data.priceField}" field` : "Headlines tracked per run"}
       delayMs={delayMs}
     >
       {!hasSeries ? (
         <PanelEmpty
           icon={<LineChartIcon aria-hidden="true" className="size-6" />}
           title="No history yet"
-          hint="Two or more collects build a trend line. Run a collect to record the first point."
+          hint="Two or more collects build a trend. Run a collect to record the first point."
         />
       ) : (
         <div className="space-y-3">

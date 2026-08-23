@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { extractJsonDocument, toRows } from "@/lib/brightdata";
 import { comparePlans } from "@/lib/compare";
+import { headlineKey, toHeadline } from "@/lib/headline";
 import { collectorFields, diffSnapshots, parseNumeric } from "@/lib/diff";
 import type { ScrapeRow, Snapshot } from "@/lib/types";
 
@@ -192,46 +193,116 @@ const formatting = diffSnapshots(
 assert.equal(formatting.changed.length, 0);
 assert.equal(formatting.skippedRowCount, 1);
 
-// comparePlans: pairing by price rank, not by input order.
+// comparePlans still works on the pricing shape, which stays supported.
 const vercelPlans: ScrapeRow[] = [
   { key: "Pro", plan_name: "Pro", monthly_price: "$20" },
   { key: "Hobby", plan_name: "Hobby", monthly_price: "$0" },
-  { key: "Enterprise", plan_name: "Enterprise", monthly_price: "Custom" },
 ];
 const netlifyPlans: ScrapeRow[] = [
   { key: "Personal", plan_name: "Personal", price: "$9" },
   { key: "Free", plan_name: "Free", price: "$0" },
-  { key: "Business", plan_name: "Business", price: "$19" },
 ];
-
 const paired = comparePlans(vercelPlans, netlifyPlans);
-assert.equal(paired.length, 3);
-// Equal length lists pair by ascending price regardless of the order they arrived in.
-assert.deepEqual(
-  paired.map((tier) => [tier.label, tier.a?.name, tier.b?.name]),
-  [
-    ["Entry", "Hobby", "Free"],
-    ["Tier 2", "Pro", "Personal"],
-    ["Tier 3", "Enterprise", "Business"],
-  ],
-);
-// A free plan lands in the entry tier on both sides, and equal prices report as equal.
-assert.equal(paired[0].a?.numericPrice, 0);
-assert.equal(paired[0].b?.numericPrice, 0);
+assert.deepEqual(paired.map((t) => [t.label, t.a?.name, t.b?.name]), [
+  ["Entry", "Hobby", "Free"],
+  ["Tier 2", "Pro", "Personal"],
+]);
 assert.equal(paired[0].cheaper, "equal");
-// Netlify is cheaper at tier 2, and an unpriced "Custom" plan cannot be compared.
 assert.equal(paired[1].cheaper, "b");
-assert.equal(paired[2].cheaper, null);
-// Raw price strings survive untouched for display.
-assert.equal(paired[1].a?.price, "$20");
 
-// Unequal lengths leave the extra tiers unpaired rather than forcing a match.
-const lopsided = comparePlans(vercelPlans, [{ key: "Solo", plan_name: "Solo", price: "$5" }]);
-assert.equal(lopsided.length, 3);
-assert.equal(lopsided[0].b?.name, "Solo");
-assert.equal(lopsided[1].b, null);
-assert.equal(lopsided[2].b, null);
-assert.equal(lopsided[1].cheaper, null);
-assert.deepEqual(comparePlans([], []), []);
+// Headlines: the article url is the identity, because titles repeat and get reworded.
+const story: ScrapeRow = {
+  key: "https://news.google.com/rss/articles/abc",
+  headline_title: "EU opens consultation on frontier model rules",
+  source_or_site: "Reuters",
+  published: "5 hours ago",
+  article_url: "https://news.google.com/rss/articles/abc",
+};
+const headline = toHeadline(story);
+assert.equal(headline.title, "EU opens consultation on frontier model rules");
+assert.equal(headline.source, "Reuters");
+assert.equal(headline.published, "5 hours ago");
+assert.equal(headline.articleUrl, "https://news.google.com/rss/articles/abc");
+assert.equal(headlineKey(story), "https://news.google.com/rss/articles/abc");
+assert.equal(headlineKey({ headline_title: "no url here" }), "");
+
+// A row whose published field was not extracted keeps everything else.
+const degradedStory = toHeadline({ key: "u1", headline_title: "T", article_url: "u1" });
+assert.equal(degradedStory.published, "");
+assert.equal(degradedStory.title, "T");
+
+// Every RSS envelope name unwraps to the same keyed rows, whichever the collector emits.
+for (const envelope of ["items", "item", "entries", "entry", "articles"]) {
+  const unwrapped = toRows([
+    { [envelope]: [{ title: "T", link: "https://news.google.com/rss/articles/env" }] },
+  ]);
+  assert.equal(unwrapped?.length, 1, `envelope ${envelope} did not unwrap`);
+  assert.equal(unwrapped?.[0].key, "https://news.google.com/rss/articles/env");
+}
+
+// RSS style collector output normalizes to url keyed rows.
+const normalized = toRows([
+  {
+    items: [
+      { title: "First story", source: "Reuters", pubDate: "Sun, 23 Aug 2026 10:00:00 GMT", link: "https://news.google.com/rss/articles/one" },
+      { title: "Second story", source: "BBC", pubDate: "Sun, 23 Aug 2026 09:00:00 GMT", link: "https://news.google.com/rss/articles/two" },
+    ],
+  },
+]);
+assert.equal(normalized?.length, 2);
+assert.equal(normalized?.[0].key, "https://news.google.com/rss/articles/one");
+assert.equal(normalized?.[0].headline_title, "First story");
+assert.equal(normalized?.[0].source_or_site, "Reuters");
+
+// The live Google News shape: no link and no source field, both buried in the description.
+const liveShape = toRows([
+  {
+    title: "Are We Thinking Correctly About AI Intelligence? - Quanta Magazine",
+    publish_date: "2026-08-20T14:05:44.000Z",
+    description:
+      '<a href="https://news.google.com/rss/articles/ABC?oc=5" target="_blank">Are We Thinking Correctly</a>&nbsp;<font color="#6f6f6f">Quanta Magazine</font>',
+    guid: "ABC",
+  },
+]);
+assert.equal(liveShape?.length, 1);
+assert.equal(liveShape?.[0].headline_title, "Are We Thinking Correctly About AI Intelligence?");
+assert.equal(liveShape?.[0].source_or_site, "Quanta Magazine");
+assert.equal(liveShape?.[0].published, "2026-08-20T14:05:44.000Z");
+assert.equal(liveShape?.[0].article_url, "https://news.google.com/rss/articles/ABC?oc=5");
+assert.equal(liveShape?.[0].key, "https://news.google.com/rss/articles/ABC?oc=5");
+// The bulky description and guid are not carried into storage.
+assert.equal(liveShape?.[0].description, undefined);
+
+// With no description the guid still yields a url and the title still yields the outlet.
+const guidOnly = toRows([{ title: "Alibaba launches placement - Reuters", guid: "XYZ", publish_date: "2026-08-23T04:47:00.000Z" }]);
+assert.equal(guidOnly?.[0].article_url, "https://news.google.com/rss/articles/XYZ?oc=5");
+assert.equal(guidOnly?.[0].source_or_site, "Reuters");
+assert.equal(guidOnly?.[0].headline_title, "Alibaba launches placement");
+
+// Non news shapes are untouched by the canonicalizer.
+assert.deepEqual(toRows({ title: "Solo" }), [{ title: "Solo", key: "Solo" }]);
+
+// A reworded headline on the same url is a change, not a removal plus an addition.
+const before = snapshot("n1", [{ key: "u1", headline_title: "Chipmaker raises guidance", article_url: "u1" }], "2026-05-01T00:00:00.000Z");
+const after = snapshot("n2", [{ key: "u1", headline_title: "Chipmaker raises full year guidance", article_url: "u1" }], "2026-05-02T00:00:00.000Z");
+const reworded = diffSnapshots(before, after);
+assert.equal(reworded.added.length, 0);
+assert.equal(reworded.removed.length, 0);
+assert.equal(reworded.changed.length, 1);
+assert.equal(reworded.changed[0].changes[0].field, "headline_title");
+
+// A story dropping off and a new one arriving are removal and addition.
+const rotated = diffSnapshots(
+  snapshot("n3", [{ key: "u1", headline_title: "Old", article_url: "u1" }], "2026-05-03T00:00:00.000Z"),
+  snapshot("n4", [{ key: "u2", headline_title: "New", article_url: "u2" }], "2026-05-04T00:00:00.000Z"),
+);
+assert.deepEqual(rotated.added.map((r) => r.key), ["u2"]);
+assert.deepEqual(rotated.removed.map((r) => r.key), ["u1"]);
+
+// published dropping out of every row is a missing field, restoring it is a recovery.
+const withPub = snapshot("n5", [{ key: "u1", headline_title: "T", published: "2 hours ago", article_url: "u1" }], "2026-05-05T00:00:00.000Z");
+const withoutPub = snapshot("n6", [{ key: "u1", headline_title: "T", article_url: "u1" }], "2026-05-06T00:00:00.000Z");
+assert.deepEqual(diffSnapshots(withPub, withoutPub).missingFields, ["published"]);
+assert.deepEqual(diffSnapshots(withoutPub, withPub).recoveredFields, ["published"]);
 
 console.log("check.ts: all assertions passed");

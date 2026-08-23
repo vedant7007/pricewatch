@@ -1,163 +1,163 @@
 {
   "snapshots": [
     {
-      "id": "demo-fixture-source-a-0",
-      "sourceId": "source-a",
+      "id": "demo-fixture-topic-ai-0",
+      "sourceId": "topic-ai",
       "capturedAt": "2025-12-31T23:58:00.000Z",
       "rows": [
         {
-          "key": "Hobby",
-          "plan_name": "Hobby",
-          "monthly_price": "$0",
-          "billing_period": "/mo.",
-          "features": "[\"Deploy from Git in seconds\",\"Automatic CI/CD\",\"Global CDN\",\"DDoS mitigation\"]"
+          "key": "https://news.google.com/rss/articles/demo-ai-1",
+          "headline_title": "OpenAI leader warns of persistent AI cyber-attacks",
+          "source_or_site": "The Guardian",
+          "published": "2 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-1"
         },
         {
-          "key": "Pro",
-          "plan_name": "Pro",
-          "monthly_price": "$20",
-          "billing_period": "/mo.",
-          "features": "[\"All Hobby features\",\"Included usage credit\",\"Team collaboration\",\"Faster builds\"]"
+          "key": "https://news.google.com/rss/articles/demo-ai-2",
+          "headline_title": "EU opens consultation on frontier model reporting rules",
+          "source_or_site": "Reuters",
+          "published": "5 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-2"
         },
         {
-          "key": "Enterprise",
-          "plan_name": "Enterprise",
-          "monthly_price": "Custom",
-          "billing_period": "/mo.",
-          "features": "[\"All Pro features\",\"SCIM and directory sync\",\"99.99% SLA\",\"Advanced support\"]"
+          "key": "https://news.google.com/rss/articles/demo-ai-3",
+          "headline_title": "Chipmaker raises guidance on sustained AI datacentre demand",
+          "source_or_site": "Financial Times",
+          "published": "9 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-3"
+        },
+        {
+          "key": "https://news.google.com/rss/articles/demo-ai-4",
+          "headline_title": "Researchers publish benchmark for long context retrieval",
+          "source_or_site": "Ars Technica",
+          "published": "14 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-4"
         }
       ]
     },
     {
-      "id": "demo-fixture-source-a-1",
-      "sourceId": "source-a",
+      "id": "demo-fixture-topic-ai-1",
+      "sourceId": "topic-ai",
       "capturedAt": "2026-01-01T00:00:00.000Z",
       "rows": [
         {
-          "key": "Hobby",
-          "plan_name": "Hobby",
-          "monthly_price": "$0",
-          "billing_period": "/mo.",
-          "features": "[\"Deploy from Git in seconds\",\"Automatic CI/CD\",\"Global CDN\",\"DDoS mitigation\"]"
+          "key": "https://news.google.com/rss/articles/demo-ai-1",
+          "headline_title": "OpenAI leader warns of persistent AI cyber-attacks",
+          "source_or_site": "The Guardian",
+          "published": "2 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-1"
         },
         {
-          "key": "Pro",
-          "plan_name": "Pro",
-          "monthly_price": "$20",
-          "billing_period": "/mo.",
-          "features": "[\"All Hobby features\",\"Included usage credit\",\"Team collaboration\",\"Faster builds\"]"
+          "key": "https://news.google.com/rss/articles/demo-ai-2",
+          "headline_title": "EU opens consultation on frontier model reporting rules",
+          "source_or_site": "Reuters",
+          "published": "5 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-2"
         },
         {
-          "key": "Enterprise",
-          "plan_name": "Enterprise",
-          "monthly_price": "Custom",
-          "billing_period": "/mo.",
-          "features": "[\"All Pro features\",\"SCIM and directory sync\",\"99.99% SLA\",\"Advanced support\"]"
+          "key": "https://news.google.com/rss/articles/demo-ai-3",
+          "headline_title": "Chipmaker raises guidance on sustained AI datacentre demand",
+          "source_or_site": "Financial Times",
+          "published": "9 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-3"
+        },
+        {
+          "key": "https://news.google.com/rss/articles/demo-ai-4",
+          "headline_title": "Researchers publish benchmark for long context retrieval",
+          "source_or_site": "Ars Technica",
+          "published": "14 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-ai-4"
         }
       ]
     },
     {
-      "id": "demo-fixture-source-b-0",
-      "sourceId": "source-b",
+      "id": "demo-fixture-topic-startups-0",
+      "sourceId": "topic-startups",
       "capturedAt": "2025-12-31T23:58:01.000Z",
       "rows": [
         {
-          "key": "Free",
-          "plan_name": "Free",
-          "price": "$0",
-          "billing_period": "forever",
-          "features": "[\"Deploy from Git or CLI\",\"Unlimited deploy previews\",\"Global edge network\",\"Instant rollbacks\"]"
+          "key": "https://news.google.com/rss/articles/demo-su-1",
+          "headline_title": "Seed rounds rebound as investors return to early stage",
+          "source_or_site": "TechCrunch",
+          "published": "1 hour ago",
+          "article_url": "https://news.google.com/rss/articles/demo-su-1"
         },
         {
-          "key": "Starter",
-          "plan_name": "Starter",
-          "price": "$9",
-          "billing_period": "/month",
-          "features": "[\"All Free features\",\"Custom domains with SSL\",\"Password protected sites\",\"Email support\"]"
+          "key": "https://news.google.com/rss/articles/demo-su-2",
+          "headline_title": "Founders shift to revenue first after a slow funding quarter",
+          "source_or_site": "Sifted",
+          "published": "6 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-su-2"
         },
         {
-          "key": "Pro",
-          "plan_name": "Pro",
-          "price": "$19",
-          "billing_period": "/month per member",
-          "features": "[\"All Starter features\",\"Background functions\",\"Analytics\",\"Slack and email support\"]"
-        },
-        {
-          "key": "Enterprise",
-          "plan_name": "Enterprise",
-          "price": "Custom",
-          "billing_period": "/month",
-          "features": "[\"All Pro features\",\"SAML single sign on\",\"Dedicated support\",\"Custom SLA\"]"
+          "key": "https://news.google.com/rss/articles/demo-su-3",
+          "headline_title": "Accelerator expands its programme to three new cities",
+          "source_or_site": "Business Insider",
+          "published": "11 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-su-3"
         }
       ]
     },
     {
-      "id": "demo-fixture-source-b-1",
-      "sourceId": "source-b",
+      "id": "demo-fixture-topic-startups-1",
+      "sourceId": "topic-startups",
       "capturedAt": "2026-01-01T00:00:01.000Z",
       "rows": [
         {
-          "key": "Free",
-          "plan_name": "Free",
-          "price": "$0",
-          "billing_period": "forever",
-          "features": "[\"Deploy from Git or CLI\",\"Unlimited deploy previews\",\"Global edge network\",\"Instant rollbacks\"]"
+          "key": "https://news.google.com/rss/articles/demo-su-1",
+          "headline_title": "Seed rounds rebound as investors return to early stage",
+          "source_or_site": "TechCrunch",
+          "published": "1 hour ago",
+          "article_url": "https://news.google.com/rss/articles/demo-su-1"
         },
         {
-          "key": "Starter",
-          "plan_name": "Starter",
-          "price": "$9",
-          "billing_period": "/month",
-          "features": "[\"All Free features\",\"Custom domains with SSL\",\"Password protected sites\",\"Email support\"]"
+          "key": "https://news.google.com/rss/articles/demo-su-2",
+          "headline_title": "Founders shift to revenue first after a slow funding quarter",
+          "source_or_site": "Sifted",
+          "published": "6 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-su-2"
         },
         {
-          "key": "Pro",
-          "plan_name": "Pro",
-          "price": "$19",
-          "billing_period": "/month per member",
-          "features": "[\"All Starter features\",\"Background functions\",\"Analytics\",\"Slack and email support\"]"
-        },
-        {
-          "key": "Enterprise",
-          "plan_name": "Enterprise",
-          "price": "Custom",
-          "billing_period": "/month",
-          "features": "[\"All Pro features\",\"SAML single sign on\",\"Dedicated support\",\"Custom SLA\"]"
+          "key": "https://news.google.com/rss/articles/demo-su-3",
+          "headline_title": "Accelerator expands its programme to three new cities",
+          "source_or_site": "Business Insider",
+          "published": "11 hours ago",
+          "article_url": "https://news.google.com/rss/articles/demo-su-3"
         }
       ]
     }
   ],
   "runs": [
     {
-      "id": "demo-fixture-run-source-a-0",
-      "sourceId": "source-a",
+      "id": "demo-fixture-run-topic-ai-0",
+      "sourceId": "topic-ai",
       "status": "ok",
       "fieldCount": 4,
-      "rowCount": 3,
+      "rowCount": 4,
       "capturedAt": "2025-12-31T23:58:00.000Z"
     },
     {
-      "id": "demo-fixture-run-source-a-1",
-      "sourceId": "source-a",
+      "id": "demo-fixture-run-topic-ai-1",
+      "sourceId": "topic-ai",
       "status": "ok",
       "fieldCount": 4,
-      "rowCount": 3,
+      "rowCount": 4,
       "capturedAt": "2026-01-01T00:00:00.000Z"
     },
     {
-      "id": "demo-fixture-run-source-b-0",
-      "sourceId": "source-b",
+      "id": "demo-fixture-run-topic-startups-0",
+      "sourceId": "topic-startups",
       "status": "ok",
       "fieldCount": 4,
-      "rowCount": 4,
+      "rowCount": 3,
       "capturedAt": "2025-12-31T23:58:01.000Z"
     },
     {
-      "id": "demo-fixture-run-source-b-1",
-      "sourceId": "source-b",
+      "id": "demo-fixture-run-topic-startups-1",
+      "sourceId": "topic-startups",
       "status": "ok",
       "fieldCount": 4,
-      "rowCount": 4,
+      "rowCount": 3,
       "capturedAt": "2026-01-01T00:00:01.000Z"
     }
   ]

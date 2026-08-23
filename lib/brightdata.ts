@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { canonicalizeHeadlineFields, headlineKey } from "@/lib/headline";
 import { err, ok, type Result, type ScrapeRow } from "@/lib/types";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -10,8 +11,36 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 /** Fields a collector might use as the natural identity of a row, in preference order. */
 const KEY_FIELDS = ["key", "plan", "planname", "plan_name", "name", "title", "tier", "product", "sku", "id"];
 
-/** Arrays under these keys are treated as the row set when the CLI wraps results in an envelope. */
-const ENVELOPE_FIELDS = ["data", "results", "rows", "items", "records", "output"];
+/**
+ * Identity builders tried before KEY_FIELDS, for row shapes whose natural key is not a
+ * single named field. A news headline is keyed by its article url, because titles repeat
+ * across outlets and get lightly reworded between runs.
+ */
+const KEY_BUILDERS = [headlineKey];
+
+/**
+ * Rewrites a raw collector row onto a domain's canonical field names before it is stored.
+ * Each returns null for shapes it does not recognise, so unknown output passes through as is.
+ */
+const FIELD_CANONICALIZERS = [canonicalizeHeadlineFields];
+
+/**
+ * Arrays under these keys are treated as the row set when the collector wraps results in an
+ * envelope. The RSS names (item, items, entries, entry) are here because a feed collector
+ * returns its stories under the feed's own element name rather than a generic "data" key.
+ */
+const ENVELOPE_FIELDS = [
+  "data",
+  "results",
+  "rows",
+  "items",
+  "item",
+  "entries",
+  "entry",
+  "articles",
+  "records",
+  "output",
+];
 
 /** Deepest envelope nesting we will unwrap before giving up, a guard against pathological payloads. */
 const MAX_UNWRAP_DEPTH = 5;
@@ -226,6 +255,11 @@ function isEmptyRow(row: ScrapeRow): boolean {
 
 /** Picks a stable identity for a row. Rows with no usable identity get an empty key and are flagged downstream. */
 function deriveKey(record: Record<string, string>): string {
+  for (const build of KEY_BUILDERS) {
+    const built = build(record);
+    if (built.trim() !== "") return built.trim();
+  }
+
   for (const candidate of KEY_FIELDS) {
     const match = Object.keys(record).find((field) => field.toLowerCase().replace(/\s+/g, "_") === candidate);
     if (match && record[match].trim() !== "") return record[match].trim();
@@ -240,8 +274,17 @@ function toRow(value: unknown): ScrapeRow | null {
     if (field === "key") continue; // Reserved, set from deriveKey below.
     fields[field] = toFieldValue(fieldValue);
   }
+  let canonical: Record<string, string> = fields;
+  for (const rewrite of FIELD_CANONICALIZERS) {
+    const rewritten = rewrite(fields);
+    if (rewritten) {
+      canonical = rewritten;
+      break;
+    }
+  }
+
   const rawKey = typeof value.key === "string" ? value.key.trim() : "";
-  const row: ScrapeRow = { ...fields, key: rawKey !== "" ? rawKey : deriveKey(fields) };
+  const row: ScrapeRow = { ...canonical, key: rawKey !== "" ? rawKey : deriveKey(canonical) };
   // Padding rows carry no signal, dropping them here keeps rowCount and the keyless row
   // warning honest. A keyless row that does have content is still kept and flagged.
   return isEmptyRow(row) ? null : row;
@@ -330,7 +373,11 @@ export async function runCollector(
 
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   // Arguments stay in an array so a URL with a query string and "&" is never re-parsed by a shell.
-  const args = ["-p", "@brightdata/cli", "bdata", "scraper", "run", collectorId, url, "--pretty"];
+  // --sync is deliberate. The async trigger rejects a collector whose linked output schema
+  // does not match its fields with a 422 output_schema_incompatible, and the CLI exposes no
+  // override for that. Sync mode runs the same collector without that check. It is single
+  // url and server capped at 25 to 50 seconds, which is well within what one feed needs.
+  const args = ["-p", "@brightdata/cli", "bdata", "scraper", "run", collectorId, url, "--sync", "--pretty"];
 
   const outcome = await runProcess(args, timeoutMs);
   const combined = `${outcome.stdout}\n${outcome.stderr}`;

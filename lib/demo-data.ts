@@ -1,95 +1,66 @@
-// Fixed demo plan data, shared by the demo scenario endpoint and the committed fixture generator.
+// Fixed demo headline data, shared by the demo scenario endpoint and the committed fixture generator.
 
 import type { RunRecord, ScrapeRow } from "@/lib/types";
 
 export type ScenarioStep = "healthy" | "degrade" | "recover";
 
 /** The field the scenario drops and then restores. Named so the demo narration matches the UI. */
-export const DEGRADED_FIELD = "billing_period";
+export const DEGRADED_FIELD = "published";
 
 /**
- * Fixed rows per source, so every take of the demo looks identical and the Compare view has
- * genuinely different plans to align. The shapes mirror what each real Scraper Studio
- * collector returns, including the fact that the two collectors name their price field
- * differently (monthly_price against price).
+ * Fixed headlines per topic, so every take of the demo looks identical. The shape mirrors
+ * what a Google News RSS collector returns: title, source, pubDate and link.
  */
-const VERCEL_ROWS: ScrapeRow[] = [
-  {
-    key: "Hobby",
-    plan_name: "Hobby",
-    monthly_price: "$0",
-    billing_period: "/mo.",
-    features: '["Deploy from Git in seconds","Automatic CI/CD","Global CDN","DDoS mitigation"]',
-  },
-  {
-    key: "Pro",
-    plan_name: "Pro",
-    monthly_price: "$20",
-    billing_period: "/mo.",
-    features: '["All Hobby features","Included usage credit","Team collaboration","Faster builds"]',
-  },
-  {
-    key: "Enterprise",
-    plan_name: "Enterprise",
-    monthly_price: "Custom",
-    billing_period: "/mo.",
-    features: '["All Pro features","SCIM and directory sync","99.99% SLA","Advanced support"]',
-  },
+const AI_HEADLINES: ScrapeRow[] = [
+  { key: "https://news.google.com/rss/articles/demo-ai-1", headline_title: "OpenAI leader warns of persistent AI cyber-attacks", source_or_site: "The Guardian", published: "2 hours ago", article_url: "https://news.google.com/rss/articles/demo-ai-1" },
+  { key: "https://news.google.com/rss/articles/demo-ai-2", headline_title: "EU opens consultation on frontier model reporting rules", source_or_site: "Reuters", published: "5 hours ago", article_url: "https://news.google.com/rss/articles/demo-ai-2" },
+  { key: "https://news.google.com/rss/articles/demo-ai-3", headline_title: "Chipmaker raises guidance on sustained AI datacentre demand", source_or_site: "Financial Times", published: "9 hours ago", article_url: "https://news.google.com/rss/articles/demo-ai-3" },
+  { key: "https://news.google.com/rss/articles/demo-ai-4", headline_title: "Researchers publish benchmark for long context retrieval", source_or_site: "Ars Technica", published: "14 hours ago", article_url: "https://news.google.com/rss/articles/demo-ai-4" },
 ];
 
-const NETLIFY_ROWS: ScrapeRow[] = [
-  {
-    key: "Free",
-    plan_name: "Free",
-    price: "$0",
-    billing_period: "forever",
-    features: '["Deploy from Git or CLI","Unlimited deploy previews","Global edge network","Instant rollbacks"]',
-  },
-  {
-    key: "Starter",
-    plan_name: "Starter",
-    price: "$9",
-    billing_period: "/month",
-    features: '["All Free features","Custom domains with SSL","Password protected sites","Email support"]',
-  },
-  {
-    key: "Pro",
-    plan_name: "Pro",
-    price: "$19",
-    billing_period: "/month per member",
-    features: '["All Starter features","Background functions","Analytics","Slack and email support"]',
-  },
-  {
-    key: "Enterprise",
-    plan_name: "Enterprise",
-    price: "Custom",
-    billing_period: "/month",
-    features: '["All Pro features","SAML single sign on","Dedicated support","Custom SLA"]',
-  },
+const STARTUP_HEADLINES: ScrapeRow[] = [
+  { key: "https://news.google.com/rss/articles/demo-su-1", headline_title: "Seed rounds rebound as investors return to early stage", source_or_site: "TechCrunch", published: "1 hour ago", article_url: "https://news.google.com/rss/articles/demo-su-1" },
+  { key: "https://news.google.com/rss/articles/demo-su-2", headline_title: "Founders shift to revenue first after a slow funding quarter", source_or_site: "Sifted", published: "6 hours ago", article_url: "https://news.google.com/rss/articles/demo-su-2" },
+  { key: "https://news.google.com/rss/articles/demo-su-3", headline_title: "Accelerator expands its programme to three new cities", source_or_site: "Business Insider", published: "11 hours ago", article_url: "https://news.google.com/rss/articles/demo-su-3" },
 ];
 
 export interface DemoPlans {
   rows: ScrapeRow[];
   /** The one price move applied on recover, so the changes feed always has an entry. */
-  priceMove: { key: string; field: string; to: string };
+  /** The one field value that moves on recover, so the change feed always has an entry. */
+  fieldMove: { key: string; field: string; to: string };
 }
 
 /**
- * Both sets keep billing_period on every row, which is what the degrade and recover steps
+ * Both sets keep the published field on every row, which is what the degrade and recover steps
  * remove and restore, so the reliability story is identical whichever source is selected.
  */
 export const DEMO_PLANS: Record<string, DemoPlans> = {
-  "source-a": { rows: VERCEL_ROWS, priceMove: { key: "Pro", field: "monthly_price", to: "$24" } },
-  "source-b": { rows: NETLIFY_ROWS, priceMove: { key: "Starter", field: "price", to: "$12" } },
+  "topic-ai": {
+    rows: AI_HEADLINES,
+    fieldMove: {
+      key: "https://news.google.com/rss/articles/demo-ai-1",
+      field: "headline_title",
+      to: "OpenAI leader warns of persistent AI cyber-attacks on critical infrastructure",
+    },
+  },
+  "topic-startups": {
+    rows: STARTUP_HEADLINES,
+    fieldMove: {
+      key: "https://news.google.com/rss/articles/demo-su-1",
+      field: "source_or_site",
+      to: "TechCrunch Europe",
+    },
+  },
 };
 
 /** Any source beyond the two configured ones falls back to the first set. */
 export function plansFor(sourceId: string): DemoPlans {
-  return DEMO_PLANS[sourceId] ?? DEMO_PLANS["source-a"];
+  return DEMO_PLANS[sourceId] ?? DEMO_PLANS["topic-ai"];
 }
 
 function recoveredRows(plans: DemoPlans): ScrapeRow[] {
-  const { key, field, to } = plans.priceMove;
+  const { key, field, to } = plans.fieldMove;
   return plans.rows.map((row) => (row.key === key ? { ...row, [field]: to } : { ...row }));
 }
 

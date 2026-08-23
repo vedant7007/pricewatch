@@ -5,7 +5,7 @@
 import { ArrowRightIcon, CheckCircle2Icon, MinusCircleIcon, PlusCircleIcon, PencilLineIcon } from "lucide-react";
 import { Panel, PanelEmpty } from "@/components/panel";
 import type { DiffResult } from "@/lib/diff";
-import { PLAN_FIELDS, fieldOf } from "@/lib/format";
+import { LABEL_FIELDS, fieldOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 function Entry({
@@ -77,7 +77,7 @@ export function ChangesFeed({
           <CheckCircle2Icon aria-hidden="true" className="size-5 shrink-0 text-success" />
           <div>
             <p className="text-body font-medium text-ink">No changes since last run</p>
-            <p className="text-body text-ink-2">Pricing is stable and every tracked plan still matches.</p>
+            <p className="text-body text-ink-2">No new or dropped headlines, and every tracked story still matches.</p>
           </div>
         </div>
       ) : (
@@ -111,9 +111,9 @@ export function ChangesFeed({
               key={`added-${row.key}`}
               tone="success"
               icon={<PlusCircleIcon aria-hidden="true" className="size-3.5" />}
-              title={`${row.key || fieldOf(row, PLAN_FIELDS) || "unnamed"} added`}
+              title={`${row.key || fieldOf(row, LABEL_FIELDS) || "unnamed"} added`}
             >
-              <p className="text-body text-ink-3">New plan appeared in this snapshot.</p>
+              <p className="text-body text-ink-3">New headline appeared in this snapshot.</p>
             </Entry>
           ))}
 
@@ -122,7 +122,7 @@ export function ChangesFeed({
               key={`removed-${row.key}`}
               tone="danger"
               icon={<MinusCircleIcon aria-hidden="true" className="size-3.5" />}
-              title={`${row.key || fieldOf(row, PLAN_FIELDS) || "unnamed"} removed`}
+              title={`${row.key || fieldOf(row, LABEL_FIELDS) || "unnamed"} removed`}
             >
               <p className="text-body text-ink-3">Present in the previous snapshot, absent now.</p>
             </Entry>

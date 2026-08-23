@@ -229,7 +229,7 @@ export function HealthCard({ source, onRefresh, isRefreshing, delayMs = 0 }: Hea
           )}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
-            <Stat label="Rows" value={String(source.latestRowCount)} />
+            <Stat label="Headlines" value={String(source.latestRowCount)} />
             <Stat label="Total runs" value={String(health.totalRuns)} />
             <Stat
               label="Fail streak"
